@@ -1,0 +1,379 @@
+/* The monitor pane (monitor-pane.tsx): one compact column for a session's side panel, this Mac then the Aliyun
+ * Token Plan. The pane host gives it its inset; the column follows its own width (a sidebar dragged wider spreads the
+ * measurements and disks into two columns). Elanor's tokens only. */
+
+.pane {
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.healthBar {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 1;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-inline-start-width: var(--semantic-dimension-border-width-large);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.healthOk {
+	border-inline-start-color: var(--semantic-color-border-positive);
+}
+
+.healthWarn {
+	border-inline-start-color: var(--semantic-color-border-warning);
+}
+
+.healthCritical {
+	border-inline-start-color: var(--semantic-color-border-negative);
+}
+
+.healthHead {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.healthHead > svg {
+	color: var(--semantic-color-text-secondary);
+}
+
+.healthLabel {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	white-space: nowrap;
+}
+
+.healthBadge {
+	padding-inline: var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-full);
+	font: var(--semantic-typography-ui-label);
+	white-space: nowrap;
+}
+
+.healthOk .healthBadge {
+	color: var(--semantic-color-text-positive);
+	background: var(--semantic-color-background-fill-secondary-positive);
+}
+
+.healthWarn .healthBadge {
+	color: var(--semantic-color-text-warning);
+	background: var(--semantic-color-background-fill-secondary-warning);
+}
+
+.healthCritical .healthBadge {
+	color: var(--semantic-color-text-negative);
+	background: var(--semantic-color-background-fill-secondary-negative);
+}
+
+.healthTimes {
+	margin-inline-start: auto;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+}
+
+.block {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium)
+		var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-surface);
+}
+
+.blockHead {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-block-size: var(--semantic-dimension-size-medium);
+}
+
+.blockIcon {
+	display: inline-flex;
+	color: var(--semantic-color-text-secondary);
+}
+
+.blockTitle {
+	margin: 0;
+}
+
+.blockTime {
+	margin-inline-start: auto;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.stale {
+	margin: 0;
+	padding: var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-warning);
+	background: var(--semantic-color-background-fill-secondary-warning);
+	font: var(--semantic-typography-ui-secondary);
+	overflow-wrap: anywhere;
+}
+
+.faded {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-xx-small) var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.fact {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 4px;
+	min-inline-size: 0;
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.factLabel {
+	color: var(--semantic-color-text-secondary);
+	white-space: nowrap;
+}
+
+.factValue {
+	font: var(--semantic-typography-ui-secondary);
+	overflow-wrap: anywhere;
+}
+
+.measures {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.measure {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 0;
+}
+
+.measureHead {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.measureLabel {
+	color: var(--semantic-color-text-secondary);
+	white-space: nowrap;
+}
+
+.measureValue {
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+	overflow-wrap: anywhere;
+}
+
+.rows {
+	display: flex;
+	flex-direction: column;
+}
+
+.row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-block: 3px;
+	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.row:last-child {
+	border-block-end: none;
+}
+
+.rowLabel {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	white-space: nowrap;
+}
+
+.rowValue {
+	font: var(--semantic-typography-ui-primary);
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+	overflow-wrap: anywhere;
+}
+
+.disks {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.subhead {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-label);
+	white-space: nowrap;
+}
+
+.diskList {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 0;
+}
+
+.disk {
+	display: grid;
+	grid-template-columns: minmax(2.5rem, max-content) minmax(3rem, 1fr) max-content;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.diskMount {
+	max-inline-size: 12rem;
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.diskMeter {
+	min-inline-size: 0;
+}
+
+.diskPercent {
+	font: var(--semantic-typography-ui-secondary);
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+	white-space: nowrap;
+}
+
+.trend {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 0;
+}
+
+.trendHead {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
+}
+
+.chart {
+	inline-size: 100%;
+	block-size: 52px;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.cpuLine,
+.memLine {
+	fill: none;
+	stroke-width: 1.5;
+	vector-effect: non-scaling-stroke;
+}
+
+.cpuLine {
+	stroke: var(--semantic-color-text-primary);
+}
+
+.memLine {
+	stroke: var(--semantic-color-text-information);
+}
+
+.legend {
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.legend > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	white-space: nowrap;
+}
+
+.cpuSwatch,
+.memSwatch {
+	display: inline-block;
+	inline-size: 12px;
+	block-size: 2px;
+}
+
+.cpuSwatch {
+	background: var(--semantic-color-text-primary);
+}
+
+.memSwatch {
+	background: var(--semantic-color-text-information);
+}
+
+.quota {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.quotaValue {
+	font: var(--semantic-typography-heading-app-1);
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.quotaLabel {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* A sidebar dragged wider: measurements and disks spread into two columns. */
+@container (width >= 34rem) {
+	.facts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+	}
+
+	.measures {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--semantic-dimension-space-gap-medium);
+	}
+
+	.diskList {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: var(--semantic-dimension-space-gap-medium);
+	}
+}

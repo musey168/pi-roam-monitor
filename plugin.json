@@ -1,7 +1,0 @@
-{
-	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "musey.monitor",
-	"version": "0.1.0",
-	"title": "监控",
-	"description": "本机健康概览（CPU、负载、内存、磁盘、网络、GPU）、Codex 作业与任务看板（会话、goals、worktree）、阿里云 Token Plan 用量监控。"
-}

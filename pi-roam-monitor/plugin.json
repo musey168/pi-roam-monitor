@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "musey.monitor",
+	"version": "0.1.0",
+	"title": "监控",
+	"description": "Pi Roam 会话右侧面板的监控标签：本机健康概览（CPU、内存、磁盘、网络、GPU、一小时趋势）与阿里云 Token Plan 用量。"
+}

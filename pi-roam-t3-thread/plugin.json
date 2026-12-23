@@ -1,0 +1,7 @@
+{
+  "name": "xingkaixin.t3-thread",
+  "title": "T3 Thread",
+  "version": "0.1.0",
+  "description": "Organize Coding sessions by what needs your attention, with snooze and settle actions.",
+  "requires": ["pi.coding", "pi.sessions", "pi.environments", "pi.harness"]
+}

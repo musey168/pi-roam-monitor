@@ -1,0 +1,7 @@
+{
+  "name": "xingkaixin.intelligent-ui",
+  "title": "Intelligent UI",
+  "version": "0.1.0",
+  "description": "Compose interactive charts, comparisons, checklists and calculators in Pi conversations.",
+  "requires": ["pi.harness", "pi.transcript", "pi.sessions"]
+}

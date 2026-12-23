@@ -1,0 +1,24 @@
+{
+  "name": "pi-roam-t3-thread",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "xingkaixin",
+  "peerDependencies": {
+    "@earendil-works/pi-roam": "^1.10.0",
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@earendil-works/elanor-react": "^0.3.0",
+    "@earendil-works/pi-roam": "^1.10.0",
+    "@types/react": "^19",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.mjs",
+    "test:access": "node --experimental-strip-types --test test/pr-access.mjs",
+    "test:live": "node --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=25000 test/live.mjs",
+    "check": "tsc --noEmit && pi-roam plugin check ."
+  }
+}

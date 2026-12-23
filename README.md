@@ -1,84 +1,63 @@
-# 监控
+# Pi Roam Plugins
 
-Pi Roam 插件（插件名 `musey.monitor`）：一页看三块实时数据——这台 Mac 的本机健康、Codex 的作业与任务看板、阿里云百炼 Token Plan 用量。三块各自独立采样，任一失败保留上次的值并标「数据过期」。
+A small collection of independent plugins for [Pi Roam](https://pi.dev/roam): local Mac & Aliyun Token Plan monitoring, interactive UI cards, and a cross-project session inbox. Install the repository once; each plugin can be enabled or disabled on its own in **Plugins**. [中文说明](#中文说明)
 
-![监控页面](screenshots/overview.png)
+## [监控 · Monitor](./pi-roam-monitor/) · `musey.monitor`
 
-## 功能
+A compact tab in the session's right-hand pane (next to Files, Terminal and Changes): this Mac's health (CPU, load, memory, swap, disks, network, GPU, 1-hour CPU/memory trend) and the AliCloud Bailian Token Plan usage. Thresholds colour the overall health bar; each source samples while the tab is open and keeps its last value on failure.
 
-### 本机（这一台 Mac，每 10 秒）
-主机名、macOS 版本、运行时间、内网 IP、CPU 使用率与核数、Load（1/5/15）、内存（进度条）、交换分区、各挂载点磁盘（进度条）、网络上下行速率、GPU 活跃度与功耗；最近 1 小时的 CPU / 内存趋势线。
+## [Intelligent UI](./pi-roam-intelligent-ui/) · `xingkaixin.intelligent-ui`
 
-### Codex 作业与任务（每 10 秒）
-- **任务看板**：`~/.codex/goals_1.sqlite` 的 `thread_goals`，按 进行中 / 已暂停 / 已阻塞 / 受限 / 已完成 分列，阻塞类标红，显示目标、已用/预算 Token、用时。
-- **今日汇总**：今日会话数、今日 Token（输入/输出/缓存）、失败/阻塞数、运行中数量。
-- **最近会话**：最近 100 个 rollout 文件（时间、目录、来源、模型、Token、状态、计划进度）。
-- **排队待办**：`~/.codex/queue_1.sqlite` 的 `queued_items`。
-- **工作树**：最近会话所在仓库的 `git worktree` 列表（路径、分支/HEAD、是否 dirty），按仓库去重。
+Interactive charts, calculators, comparison tables and checklists right in the conversation. Sliders and choices compute locally and save in the session without another model call; Pi can revise the original card, add diagrams and plot functions.
 
-### 阿里云 Token Plan（每 5 分钟）
-`bl usage token-plan --output json`：本月已用百分比（进度条）、重置时间、是否有配额数据。
+## [T3 Thread](./pi-roam-t3-thread/) · `xingkaixin.t3-thread`
 
-### 健康与阈值
-| 项目 | 警告（>） | 严重（>） |
-| --- | --- | --- |
-| CPU 使用率、内存使用率 | 85% | 95% |
-| 磁盘使用率 | 90% | 95% |
-| Token Plan 本月已用 | 85% | 95% |
+Switch the Coding sidebar between a cross-project session inbox and the native project tree. Shows what is waiting for you (pending, working, pinned), with snooze / wake-up, settle, archive & restore, and links to GitHub pull requests.
 
-整体状态取三块里最差的一级；任一数据源出错时至少为「警告」并显示「数据过期」。阈值常量在 `health.ts`（`USAGE_WARN`、`USAGE_CRITICAL`、`DISK_WARN`、`DISK_CRITICAL`、`QUOTA_WARN`、`QUOTA_CRITICAL`）。
+## Install
 
-## 安装
+### In the app
 
-要求：Pi Roam 1.10+（开发测试用 1.11.0）、Node ≥ 26.15.1、macOS。
+1. As the Pi owner open **Plugins → Add plugin**.
+2. Paste `https://github.com/musey168/pi-roam-plugins` and click **Look up**.
+3. Check the source and plugin names in the preview, then **Install**, and enable the plugins you want under **Yours**.
+
+### From the CLI
 
 ```sh
-# 1. 把插件装进 Pi（在 Pi Roam 的 Plugins 页添加，或用它的命令行）
-pi-roam plugin install git:github.com/musey168/pi-roam-monitor
-
-# 2. 装依赖（Pi Roam 不会替你跑 npm）——在插件目录里：
-npm install --ignore-scripts
-
-# 3. 让 Pi 应用/重启一次，页面加载新插件
+pi-roam plugin install git:github.com/musey168/pi-roam-plugins
 ```
 
-本机开发时也可以直接装目录：`pi-roam plugin install /path/to/pi-roam-monitor`。
+Pi Roam does not run `npm` for you: after installing or updating, run `npm install --ignore-scripts` in the repository folder (Node ≥ 26.15.1 is required by `pi-roam plugin check`; the Monitor plugin also needs Node ≥ 26.15.1 to run).
 
-### 可选依赖（没有也能用，对应块显示无数据）
-- **GPU**：跑 `sudo -n /usr/bin/powermetrics`，需要一条免密 sudoers 规则（换成你的用户名）：
-  ```sh
-  echo '<user> ALL=(root) NOPASSWD: /usr/bin/powermetrics' | sudo tee /etc/sudoers.d/pi-monitor-powermetrics
-  sudo chmod 440 /etc/sudoers.d/pi-monitor-powermetrics
-  ```
-- **阿里云 Token Plan**：装好阿里巴巴百炼 CLI `bl` 并完成 Console 授权：
-  ```sh
-  bl auth login --oauth --config token-plan
-  ```
-  插件会从 `~/.nvm/versions/node/*/bin/bl` 找，找不到再用 PATH 里的 `bl`。
-- **Codex**：读 `~/.codex` 下的会话与 sqlite（只读）；没有 Codex 数据就显示空。
+## Versions and updates
 
-## 打开页面
+Each plugin has its own version in its folder's `plugin.json` and `package.json`. The GitHub source follows the default branch; check for updates in Plugins and update the source to fetch the latest commit.
 
-- 在 Pi Roam 里按 **⌘K** → 搜「监控」（Switch app），或从角落按钮的菜单进 **Home**，在应用磁贴里点「监控」。
-- 或者直接开地址：`http://127.0.0.1:8799/?app=musey.monitor.app`（端口以本机 Pi 为准）。
+## 中文说明
 
-页面开着时服务端每 10 秒（Token Plan 5 分钟）推一次快照，页面自动刷新；页面关掉就不采样，不落盘。
+**[监控 · Monitor](./pi-roam-monitor/README.md)**：会话右侧面板的一个标签（与「文件」「终端」「更改」同级）。两个模块：本机健康状况（CPU、负载、内存、交换分区、各挂载点磁盘、网络上下行、GPU 活跃度与功耗、最近 1 小时 CPU/内存趋势）和阿里云百炼 Token Plan 本月用量（百分比、进度条、重置时间）。顶部一条整体健康状态，超阈值变色；面板打开时采样，失败保留上次值并标过期。需要 GPU 数据时配置免密 `sudo -n /usr/bin/powermetrics`，Token Plan 需要 `bl auth login --oauth --config token-plan`，详见插件 README。
 
-## 数据与隐私
+**[Intelligent UI](./pi-roam-intelligent-ui/README.md)**：让 Pi 在回答里直接给出可操作的卡片——图表、计算器、对比表、勾选清单。滑块和选项在本地实时联动，选择保存在当前会话里，不会再次调用模型；Pi 还可以在原卡片上补充示意图和函数曲线。启用后会为主对话提供 `intelligent_ui` 工具和一段使用提示。
 
-只读：不修改 `~/.codex` 任何文件，不保存凭据，不落盘历史（趋势是内存里 1 小时的环形缓冲，重启 Pi 后重新累积）。
+**[T3 Thread](./pi-roam-t3-thread/README.md)**：把 Coding 侧栏在「会话」和「项目」之间切换——「会话」视图跨项目汇总待处理（完成、失败、在问你）、进行中、已置顶的会话，支持打盹/定时唤醒、标记完成、归档与恢复，以及显示会话关联的 GitHub PR 链接；「项目」视图保留 Pi Roam 原生项目树。
 
-## 开发与测试
+### 来源与许可
+
+- 本仓库的「监控」插件：MIT © 2026 musey。
+- **Intelligent UI** 与 **T3 Thread** 的代码复用自 [xingkaixin/pi-roam-plugins](https://github.com/xingkaixin/pi-roam-plugins)（MIT © 2026 xingkaixin，见各自目录下的 `LICENSE`）。这里只收录这两个插件；原仓库的 **Theme & Fonts**（GitHub Light / GitHub Dark 配色）和 **IME Fix** 没有收录。插件名仍保留 `xingkaixin.intelligent-ui` / `xingkaixin.t3-thread`，请不要同时从两个仓库安装同名插件。
+
+## Development
 
 ```sh
 export PATH=$HOME/.nvm/versions/node/v26.15.1/bin:$PATH
 npm install --ignore-scripts
-npm run format
-npm run check
-npm test
-npm run test:page
+npm test                       # 三个插件的测试
+cd pi-roam-monitor && npm run format && npm run check && npm test && npm run test:page
+cd ../pi-roam-intelligent-ui && npm run check && npm test
+cd ../pi-roam-t3-thread && npm run check && npm test
 ```
 
-## 许可证
+## License
 
-MIT © 2026 musey。见 [LICENSE](LICENSE)。
+MIT © 2026 musey; see [LICENSE](LICENSE). Intelligent UI and T3 Thread: MIT © 2026 xingkaixin, see their `LICENSE` files.

@@ -1,0 +1,24 @@
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-inline-start: auto;
+  --semantic-color-background-fill-ghost-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+  --semantic-color-background-fill-ghost-active: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+.actions > button {
+  color: var(--semantic-color-text-secondary);
+}
+.actions > button:first-child {
+  padding-inline: var(--semantic-dimension-space-gap-small);
+  white-space: nowrap;
+}
+.actions > button[aria-busy="true"] {
+  cursor: progress;
+}
+@media (width < 48rem) {
+  .actions > button {
+    min-block-size: var(--semantic-dimension-size-large);
+    min-inline-size: var(--semantic-dimension-size-large);
+  }
+}

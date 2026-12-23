@@ -2,6 +2,10 @@
 
 musey 的 Pi Roam 插件合集：三个独立插件，安装一次、按需启用/停用。
 
+![Intelligent UI 交互卡片（左）与监控面板（右）](screenshots/intelligent-ui-demo.png)
+
+截图：左侧是 Intelligent UI 的交互卡片（滑块、开关、指标、函数曲线、示意图），右侧是监控面板。
+
 ## 插件列表
 
 | 目录 | 插件名 | 名称 | 作用 |
@@ -49,10 +53,6 @@ npm install --ignore-scripts
 
 - 让 Pi 在回答里直接画可交互卡片（滑块、选项、图表、对比表、清单），本地实时联动，选择保存在当前会话，不再调用模型。
 - 启用后自动生效（为主对话提供 `intelligent_ui` 工具与提示），无需额外操作。详见 [插件 README](./pi-roam-intelligent-ui/README.md)。
-
-![Intelligent UI 交互卡片（左）与监控面板（右）](screenshots/intelligent-ui-demo.png)
-
-截图：左侧是 Intelligent UI 的交互卡片（滑块、开关、指标、函数曲线、示意图），右侧是监控面板。
 
 ### T3 Thread（`xingkaixin.t3-thread`）
 

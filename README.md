@@ -1,6 +1,6 @@
-# 监控 · Pi Roam 插件
+# 监控
 
-一个 Pi Roam 插件（插件名 `musey.monitor`）：一页看三块实时数据——这台 Mac 的本机健康、Codex 的作业与任务看板、阿里云百炼 Token Plan 用量。三块各自独立采样，任一失败保留上次的值并标「数据过期」。
+Pi Roam 插件（插件名 `musey.monitor`）：一页看三块实时数据——这台 Mac 的本机健康、Codex 的作业与任务看板、阿里云百炼 Token Plan 用量。三块各自独立采样，任一失败保留上次的值并标「数据过期」。
 
 ![监控页面](screenshots/overview.png)
 

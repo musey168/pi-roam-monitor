@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Fixed
+
+- Token Plan 采样失败时，面板显示 `bl` 真正的错误（如 Console 登录过期，并附 `bl auth login --oauth` 提示），不再把 Node 的 `[UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental` 警告当成错误信息（`proc.ts` 的 `stderrDetail`）。
+
 ### Changed
 
 - 界面改为 Pi Roam 会话右侧面板的侧边标签（`SessionParts` 的 `sidePart` 注册，标题「监控」，`MonitoringIcon`），不再是独立 App；切换应用里不再出现旧 app。

@@ -1,7 +1,7 @@
 // The monitor pane: the session side entry showing this Mac (with its storage breakdown) and the Aliyun Token Plan
-// (quota, subscription, usage statistics and tools) as one compact column for a narrow sidebar. Data comes from the
-// server's live `Monitor` object, so the pane follows each sample without its own timers, and the server samples only
-// while the pane holds it.
+// (quota and a glanceable usage summary) as one compact column for a narrow sidebar. Data comes from the server's live
+// `Monitor` object, so the pane follows each sample without its own timers, and the server samples only while the pane
+// holds it.
 import { Heading, Meter, type MeterSemantic } from "@earendil-works/elanor-react";
 import {
 	CloudIcon,
@@ -14,7 +14,7 @@ import {
 	useHeld,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import type {
 	DiskCategoryKey,
 	DiskSnapshot,
@@ -23,8 +23,6 @@ import type {
 	TokenPlanSnapshot,
 	ToolCode,
 	UsageBucket,
-	UsageQuery,
-	UsageRange,
 	UsageStatsSnapshot,
 } from "./contract.ts";
 import { Monitor, TOOL_CODES } from "./contract.ts";
@@ -32,25 +30,22 @@ import {
 	formatBucketLabel,
 	formatBytes,
 	formatClock,
+	formatCount,
 	formatDecimalGB,
 	formatDuration,
 	formatLatency,
 	formatMilliwatts,
 	formatPercent,
 	formatReset,
-	formatShortDateTime,
 	formatTokens,
 	formatWholePercent,
 } from "./format.ts";
 import { levelFor, overallHealth, tokenPlanHealth, USAGE_CRITICAL, USAGE_WARN } from "./health.ts";
 import { messages } from "./messages.ts";
 import styles from "./monitor.module.css";
-import { defaultCustomDates } from "./usage.ts";
 
 /** What the pane reads of `Monitor`: its four snapshots. */
 const READ = ["local", "disk", "tokenPlan", "usage"] as const;
-
-type ChartType = "bar" | "line";
 
 /** The monitor pane: this Mac, its disk breakdown and the Aliyun Token Plan, or why they cannot be held yet. */
 export function MonitorPaneView() {
@@ -70,16 +65,12 @@ export function MonitorPaneView() {
 			const refresh = () => {
 				void action.overlap((ctx) => held.plain.refresh({}, ctx));
 			};
-			const setUsageQuery = (query: UsageQuery) => {
-				void action.overlap((ctx) => held.plain.setUsageQuery(query, ctx));
-			};
 			return (
 				<div className={styles.pane} data-monitor-pane="">
 					<HealthBar local={local} tokenPlan={tokenPlan} usage={usage} />
 					<LocalBlock local={local} disk={disk} />
 					<TokenPlanBlock
 						actionError={action.error}
-						onQuery={setUsageQuery}
 						onRefresh={refresh}
 						pending={action.pending === true}
 						plan={tokenPlan}
@@ -192,16 +183,6 @@ function Fact({ label, value }: { readonly label: string; readonly value: string
 			<span className={styles.factLabel}>{label}</span>
 			<span className={styles.factValue}>{value}</span>
 		</span>
-	);
-}
-
-/** A labelled value in a small grid (token breakdown, call statistics, subscription details). */
-function Stat({ label, value }: { readonly label: string; readonly value: string }) {
-	return (
-		<div className={styles.stat}>
-			<span className={styles.statValue}>{value}</span>
-			<span className={styles.statLabel}>{label}</span>
-		</div>
 	);
 }
 
@@ -380,79 +361,24 @@ function DiskUsage({ disk }: { readonly disk: DiskSnapshot }) {
 	);
 }
 
-function Segmented<T extends string>({
-	label,
-	value,
-	options,
-	onChange,
-}: {
-	readonly label: string;
-	readonly value: T;
-	readonly options: readonly { readonly value: T; readonly label: string }[];
-	readonly onChange: (value: T) => void;
-}) {
-	return (
-		<fieldset aria-label={label} className={styles.segments}>
-			{options.map((option) => (
-				<button
-					aria-pressed={option.value === value}
-					className={`${styles.segment} ${option.value === value ? styles.segmentOn : ""}`}
-					key={option.value}
-					onClick={() => onChange(option.value)}
-					type="button"
-				>
-					{option.label}
-				</button>
-			))}
-		</fieldset>
-	);
-}
-
 function TokenPlanBlock({
 	plan,
 	usage,
 	pending,
 	actionError,
 	onRefresh,
-	onQuery,
 }: {
 	readonly plan: TokenPlanSnapshot;
 	readonly usage: UsageStatsSnapshot;
 	readonly pending: boolean;
 	readonly actionError: string | undefined;
 	readonly onRefresh: () => void;
-	readonly onQuery: (query: UsageQuery) => void;
 }) {
 	const { t } = useMessages(messages);
-	const [chartType, setChartType] = useState<ChartType>("bar");
-	const [stacked, setStacked] = useState(true);
-	const [customStart, setCustomStart] = useState(usage.query.customStart);
-	const [customEnd, setCustomEnd] = useState(usage.query.customEnd);
-	useEffect(() => {
-		setCustomStart(usage.query.customStart);
-		setCustomEnd(usage.query.customEnd);
-	}, [usage.query.customStart, usage.query.customEnd]);
-
-	const query = usage.query;
 	const waitingPlan = plan.updatedAt === 0 && plan.error === null;
 	const waitingUsage = usage.updatedAt === 0 && usage.error === null;
 	const level = tokenPlanHealth(plan.percent);
 	const updatedAt = Math.max(plan.updatedAt, usage.updatedAt);
-	const selectRange = (range: UsageRange) => {
-		let next: UsageQuery = { ...query, range };
-		if (range === "custom" && (query.customStart === "" || query.customEnd === "")) {
-			const dates = defaultCustomDates(Date.now());
-			setCustomStart(dates.customStart);
-			setCustomEnd(dates.customEnd);
-			next = { ...next, customStart: dates.customStart, customEnd: dates.customEnd };
-		}
-		onQuery(next);
-	};
-	const changeCustom = (start: string, end: string) => {
-		setCustomStart(start);
-		setCustomEnd(end);
-		if (start !== "" && end !== "") onQuery({ ...query, range: "custom", customStart: start, customEnd: end });
-	};
 	const refreshButton = (
 		<button
 			aria-label={pending ? t("refreshing") : t("refresh")}
@@ -465,7 +391,6 @@ function TokenPlanBlock({
 			<RefreshIcon />
 		</button>
 	);
-	const subscription = usage.subscription;
 	return (
 		<Block
 			action={refreshButton}
@@ -474,194 +399,104 @@ function TokenPlanBlock({
 			title={t("tokenPlanTitle")}
 			updatedAt={updatedAt}
 		>
+			{actionError === undefined ? null : <ErrorLine text={actionError} />}
+			<StaleNote error={plan.error} updatedAt={plan.updatedAt} />
 			{waitingPlan ? (
 				<p className={styles.faded}>{t("sampling")}</p>
 			) : (
 				<>
-					<StaleNote error={plan.error} updatedAt={plan.updatedAt} />
-					<div className={styles.quota} data-token-plan-percent={plan.percent ?? ""}>
-						<span className={styles.quotaValue}>
-							{plan.percent === null ? t("dash") : formatPercent(plan.percent)}
+					<div className={styles.quotaRow}>
+						<div className={styles.quota} data-token-plan-percent={plan.percent ?? ""}>
+							<span className={styles.quotaValue}>
+								{plan.percent === null ? t("dash") : formatPercent(plan.percent)}
+							</span>
+							<span className={styles.quotaLabel}>{t("monthUsed")}</span>
+						</div>
+						<span className={styles.quotaReset}>
+							{t("resetTime")} {plan.resetAt === null ? t("resetNone") : formatReset(plan.resetAt)}
 						</span>
-						<span className={styles.quotaLabel}>{t("monthUsed")}</span>
 					</div>
 					<Meter.Root aria-label={t("monthUsed")} max={100} semantic={meterTone(level)} value={plan.percent ?? 0}>
 						<Meter.Track>
 							<Meter.Indicator />
 						</Meter.Track>
 					</Meter.Root>
-					<div className={styles.rows}>
-						<Row
-							label={t("resetTime")}
-							value={plan.resetAt === null ? t("resetNone") : formatReset(plan.resetAt)}
-						/>
-					</div>
 				</>
 			)}
 
 			<div className={styles.divider} />
-			<div className={styles.subhead}>{t("subscription")}</div>
-			<StaleNote error={usage.error} updatedAt={usage.updatedAt} />
-			{subscription !== null ? (
-				<div className={styles.statGrid} data-subscription="">
-					<Stat label={t("planLevel")} value={planName(subscription.plan)} />
-					<Stat
-						label={t("expiresAt")}
-						value={subscription.expiresAt > 0 ? formatReset(subscription.expiresAt) : t("dash")}
-					/>
-					<Stat label={t("remainingDays")} value={t("remainingDaysValue", subscription.remainingDays)} />
-					<Stat label={t("autoRenew")} value={subscription.autoRenew ? t("autoRenewYes") : t("autoRenewNo")} />
-				</div>
-			) : null}
-
-			<div className={styles.divider} />
-			<div className={styles.subhead}>{t("usageTitle")}</div>
-			<div className={styles.controls}>
-				<div className={styles.controlRow}>
-					<span className={styles.controlLabel}>{t("timeRange")}</span>
-					<Segmented
-						label={t("timeRange")}
-						onChange={selectRange}
-						options={[
-							{ value: "7d", label: t("range7d") },
-							{ value: "30d", label: t("range30d") },
-							{ value: "month", label: t("rangeMonth") },
-							{ value: "custom", label: t("rangeCustom") },
-						]}
-						value={query.range}
-					/>
-				</div>
-				{query.range === "custom" ? (
-					<div className={styles.controlRow}>
-						<label className={styles.dateField}>
-							<span className={styles.controlLabel}>{t("customStart")}</span>
-							<input
-								aria-label={t("customStart")}
-								className={styles.dateInput}
-								onChange={(event) => changeCustom(event.target.value, customEnd)}
-								type="date"
-								value={customStart}
-							/>
-						</label>
-						<label className={styles.dateField}>
-							<span className={styles.controlLabel}>{t("customEnd")}</span>
-							<input
-								aria-label={t("customEnd")}
-								className={styles.dateInput}
-								onChange={(event) => changeCustom(customStart, event.target.value)}
-								type="date"
-								value={customEnd}
-							/>
-						</label>
-					</div>
-				) : null}
-				<div className={styles.controlRow}>
-					<span className={styles.controlLabel}>{t("granularityLabel")}</span>
-					<Segmented
-						label={t("granularityLabel")}
-						onChange={(granularity) => onQuery({ ...query, granularity })}
-						options={[
-							{ value: "day", label: t("granularityDay") },
-							{ value: "hour", label: t("granularityHour") },
-						]}
-						value={query.granularity}
-					/>
-					<span className={styles.controlLabel}>{t("chartTypeLabel")}</span>
-					<Segmented
-						label={t("chartTypeLabel")}
-						onChange={setChartType}
-						options={[
-							{ value: "bar", label: t("chartBar") },
-							{ value: "line", label: t("chartLine") },
-						]}
-						value={chartType}
-					/>
-				</div>
-				{chartType === "bar" ? (
-					<div className={styles.controlRow}>
-						<span className={styles.controlLabel}>{t("stackedLabel")}</span>
-						<Segmented
-							label={t("stackedLabel")}
-							onChange={(value) => setStacked(value === "stacked")}
-							options={[
-								{ value: "stacked", label: t("stackedOn") },
-								{ value: "grouped", label: t("stackedOff") },
-							]}
-							value={stacked ? "stacked" : "grouped"}
-						/>
-					</div>
-				) : null}
-				<div className={styles.controlRow}>
-					<span className={styles.controlLabel}>{t("modelFilter")}</span>
-					<select
-						aria-label={t("modelFilter")}
-						className={styles.modelSelect}
-						onChange={(event) =>
-							onQuery({ ...query, models: event.target.value === "" ? [] : [event.target.value] })
-						}
-						value={query.models[0] ?? ""}
-					>
-						<option value="">{t("allModels")}</option>
-						{usage.models.map((model) => (
-							<option key={model.id} value={model.id}>
-								{model.name}
-							</option>
-						))}
-					</select>
-				</div>
+			<div className={styles.usageHead}>
+				<span className={styles.subhead}>{t("usageTitle")}</span>
+				<span className={styles.usagePeriod}>{t("usageRange")}</span>
 			</div>
-			{actionError === undefined ? null : <ErrorLine text={actionError} />}
-
+			<StaleNote error={usage.error} updatedAt={usage.updatedAt} />
 			{waitingUsage ? (
 				<p className={styles.faded}>{t("sampling")}</p>
 			) : (
 				<>
-					<div className={styles.usageTotals} data-usage-totals="">
-						<div className={styles.usageMetric}>
-							<span className={styles.usageMetricValue}>{formatTokens(usage.totalTokens)}</span>
-							<span className={styles.usageMetricLabel}>{t("totalTokens")}</span>
+					<div className={styles.usageHero} data-usage-totals="">
+						<div className={styles.heroMain}>
+							<span className={styles.heroValue}>{formatTokens(usage.totalTokens)}</span>
+							<span className={styles.heroLabel}>{t("totalTokens")}</span>
 						</div>
-						<div className={styles.usageMetric}>
-							<span className={styles.usageMetricValue}>
+						<div className={styles.heroSide}>
+							<span className={styles.heroSideValue}>
 								{usage.cacheHitPercent === null ? t("dash") : formatWholePercent(usage.cacheHitPercent)}
 							</span>
-							<span className={styles.usageMetricLabel}>{t("cacheHitRate")}</span>
-							{usage.inputTokens > 0 ? (
-								<span className={styles.usageMetricSub}>
-									{t("cacheHitDetail", formatTokens(usage.cachedTokens), formatTokens(usage.inputTokens))}
-								</span>
-							) : null}
+							<span className={styles.heroSideLabel}>{t("cacheHitRate")}</span>
 						</div>
 					</div>
-					<div className={styles.statGrid} data-token-breakdown="">
-						<Stat label={t("inputTokens")} value={formatTokens(usage.inputTokens)} />
-						<Stat label={t("outputTokens")} value={formatTokens(usage.outputTokens)} />
-						<Stat label={t("cachedTokens")} value={formatTokens(usage.cachedTokens)} />
-						<Stat
-							label={t("uncachedTokens")}
-							value={formatTokens(Math.max(0, usage.inputTokens - usage.cachedTokens))}
-						/>
-						<Stat label={t("imageTokens")} value={formatTokens(usage.imageTokens)} />
+					{usage.inputTokens > 0 ? (
+						<p className={styles.usageNote}>
+							{t("cacheHitDetail", formatTokens(usage.cachedTokens), formatTokens(usage.inputTokens))}
+						</p>
+					) : null}
+
+					<DailyUsageChart buckets={usage.buckets} />
+
+					<div className={styles.tokenStrip} data-token-breakdown="">
+						<div className={styles.stripCell}>
+							<span className={styles.stripValue}>{formatTokens(usage.inputTokens)}</span>
+							<span className={styles.stripLabel}>{t("shortInput")}</span>
+						</div>
+						<div className={styles.stripCell}>
+							<span className={styles.stripValue}>{formatTokens(usage.outputTokens)}</span>
+							<span className={styles.stripLabel}>{t("shortOutput")}</span>
+						</div>
+						<div className={styles.stripCell}>
+							<span className={styles.stripValue}>{formatTokens(usage.cachedTokens)}</span>
+							<span className={styles.stripLabel}>{t("shortCached")}</span>
+						</div>
+						<div className={styles.stripCell}>
+							<span className={styles.stripValue}>
+								{formatTokens(Math.max(0, usage.inputTokens - usage.cachedTokens))}
+							</span>
+							<span className={styles.stripLabel}>{t("shortUncached")}</span>
+						</div>
+						<div className={styles.stripCell}>
+							<span className={styles.stripValue}>{formatTokens(usage.imageTokens)}</span>
+							<span className={styles.stripLabel}>{t("shortImage")}</span>
+						</div>
 					</div>
 
-					<TokenChart
-						buckets={usage.buckets}
-						chartType={chartType}
-						granularity={query.granularity}
-						stacked={stacked}
-					/>
-
-					<div className={styles.subhead}>{t("callStats")}</div>
-					<div className={styles.statGrid} data-call-stats="">
-						<Stat label={t("callCount")} value={String(usage.callCount)} />
-						<Stat
-							label={t("callSuccessRate")}
-							value={
-								usage.callSuccessPercent === null ? t("dash") : formatWholePercent(usage.callSuccessPercent)
-							}
-						/>
-						<Stat label={t("callFailedCount")} value={String(usage.callFailedCount)} />
-						<Stat label={t("avgCallDuration")} value={formatLatency(usage.avgCallDurationMs)} />
+					<div className={styles.callLine} data-call-stats="">
+						<span>
+							<b>{formatCount(usage.callCount)}</b> {t("callCount")}
+						</span>
+						<span>
+							<b>
+								{usage.callSuccessPercent === null ? t("dash") : formatWholePercent(usage.callSuccessPercent)}
+							</b>{" "}
+							{t("callSuccessRate")}
+						</span>
+						{usage.callFailedCount > 0 ? (
+							<span>
+								<b>{formatCount(usage.callFailedCount)}</b> {t("callFailedCount")}
+							</span>
+						) : null}
+						<span>
+							<b>{formatLatency(usage.avgCallDurationMs)}</b> {t("avgCallDuration")}
+						</span>
 					</div>
 
 					<ToolUsageBars hours={usage.toolHours} total={usage.toolTotal} />
@@ -671,269 +506,66 @@ function TokenPlanBlock({
 	);
 }
 
-function planName(plan: string): string {
-	return plan === "" ? "—" : plan.charAt(0).toUpperCase() + plan.slice(1);
-}
-
-/** One token series drawn by the chart. */
-type TokenSeries = {
-	readonly key: "cached" | "uncached" | "output";
-	readonly label: string;
-	readonly barClass: string;
-	readonly lineClass: string;
-	readonly value: (bucket: UsageBucket) => number;
-};
-
-function TokenChart({
-	buckets,
-	granularity,
-	chartType,
-	stacked,
-}: {
-	readonly buckets: UsageStatsSnapshot["buckets"];
-	readonly granularity: "day" | "hour";
-	readonly chartType: ChartType;
-	readonly stacked: boolean;
-}) {
+/** The last 7 days of tokens: one slim stacked bar per day, quiet labels and a three-item legend. */
+function DailyUsageChart({ buckets }: { readonly buckets: readonly UsageBucket[] }) {
 	const { t } = useMessages(messages);
-	const series: readonly TokenSeries[] = [
-		{
-			key: "cached",
-			label: t("legendCached"),
-			barClass: styles.segCached,
-			lineClass: styles.lineCached,
-			value: (b) => b.cachedTokens,
-		},
-		{
-			key: "uncached",
-			label: t("legendUncached"),
-			barClass: styles.segUncached,
-			lineClass: styles.lineUncached,
-			value: (b) => b.uncachedTokens,
-		},
-		{
-			key: "output",
-			label: t("legendOutput"),
-			barClass: styles.segOutput,
-			lineClass: styles.lineOutput,
-			value: (b) => b.outputTokens,
-		},
-	];
-	if (buckets.length === 0) {
-		return (
-			<div className={styles.usageChart} data-usage-chart="">
-				<div className={styles.trendHead}>
-					<span className={styles.subhead}>{t("chartTitle")}</span>
-				</div>
-				<p className={styles.faded}>{t("usageEmpty")}</p>
-			</div>
-		);
-	}
-	const multiDay =
-		granularity === "hour" && (buckets[buckets.length - 1]?.at ?? 0) - (buckets[0]?.at ?? 0) >= 86_400_000;
-	const axisLabel = (at: number): string => (multiDay ? formatShortDateTime(at) : formatBucketLabel(at, granularity));
-	const fullLabel = (at: number): string =>
-		granularity === "hour" ? formatShortDateTime(at) : formatBucketLabel(at, "day");
-	const bucketTitle = (bucket: UsageBucket): string =>
-		`${fullLabel(bucket.at)} · ${t("totalTokens")} ${formatTokens(bucket.totalTokens)}（${t("legendCached")} ${formatTokens(bucket.cachedTokens)} · ${t("legendUncached")} ${formatTokens(bucket.uncachedTokens)} · ${t("legendOutput")} ${formatTokens(bucket.outputTokens)}）`;
-	const axis = axisIndexes(buckets.length);
+	if (buckets.length === 0) return <p className={styles.faded}>{t("usageEmpty")}</p>;
+	const totals = buckets.map((bucket) => bucket.cachedTokens + bucket.uncachedTokens + bucket.outputTokens);
+	const max = totals.reduce((highest, value) => Math.max(highest, value), 0);
+	const height = (value: number): string => (max > 0 ? `${(value / max) * 100}%` : "0%");
 	return (
-		<div className={styles.usageChart} data-usage-chart="">
-			<div className={styles.trendHead}>
-				<span className={styles.subhead}>{t("chartTitle")}</span>
-				<span className={styles.legend}>
-					{series.map((item) => (
-						<span key={item.key}>
-							<i className={`${styles.usageSwatch} ${item.barClass}`} />
-							{item.label}
-						</span>
-					))}
-				</span>
-			</div>
-			{chartType === "bar" ? (
-				<TokenBarChart buckets={buckets} series={series} stacked={stacked} bucketTitle={bucketTitle} />
-			) : (
-				<TokenLineChart buckets={buckets} series={series} bucketTitle={bucketTitle} />
-			)}
-			<div className={styles.usageAxis} aria-hidden="true">
-				{axis.map((index) => {
-					const bucket = buckets[index];
-					if (bucket === undefined) return null;
-					return <span key={index}>{axisLabel(bucket.at)}</span>;
+		<div className={styles.dailyChart} data-usage-chart="">
+			<div aria-label={t("usageTitle")} className={styles.dailyBars} role="img">
+				{buckets.map((bucket) => {
+					const sum = bucket.cachedTokens + bucket.uncachedTokens + bucket.outputTokens;
+					const title = `${formatBucketLabel(bucket.at, "day")} · ${formatTokens(bucket.totalTokens)}（${t("legendCached")} ${formatTokens(bucket.cachedTokens)} · ${t("legendUncached")} ${formatTokens(bucket.uncachedTokens)} · ${t("legendOutput")} ${formatTokens(bucket.outputTokens)}）`;
+					return (
+						<div className={styles.dayColumn} data-usage-bucket={bucket.at} key={bucket.at} title={title}>
+							<div className={styles.dayTrack}>
+								{sum > 0 ? (
+									<div className={styles.dayBar} style={{ height: height(sum) }}>
+										{bucket.cachedTokens > 0 ? (
+											<span
+												className={`${styles.daySeg} ${styles.segCached}`}
+												style={{ flexGrow: bucket.cachedTokens }}
+											/>
+										) : null}
+										{bucket.uncachedTokens > 0 ? (
+											<span
+												className={`${styles.daySeg} ${styles.segUncached}`}
+												style={{ flexGrow: bucket.uncachedTokens }}
+											/>
+										) : null}
+										{bucket.outputTokens > 0 ? (
+											<span
+												className={`${styles.daySeg} ${styles.segOutput}`}
+												style={{ flexGrow: bucket.outputTokens }}
+											/>
+										) : null}
+									</div>
+								) : (
+									<span className={styles.dayEmpty} />
+								)}
+							</div>
+							<span className={styles.dayLabel}>{formatBucketLabel(bucket.at, "day")}</span>
+						</div>
+					);
 				})}
 			</div>
-		</div>
-	);
-}
-
-function TokenBarChart({
-	buckets,
-	series,
-	stacked,
-	bucketTitle,
-}: {
-	readonly buckets: readonly UsageBucket[];
-	readonly series: readonly TokenSeries[];
-	readonly stacked: boolean;
-	readonly bucketTitle: (bucket: UsageBucket) => string;
-}) {
-	const bucketTotals = buckets.map((bucket) => series.reduce((sum, item) => sum + item.value(bucket), 0));
-	const max = stacked
-		? bucketTotals.reduce((highest, value) => Math.max(highest, value), 0)
-		: buckets.reduce((highest, bucket) => Math.max(highest, ...series.map((item) => item.value(bucket))), 0);
-	const height = (value: number): string => (max > 0 ? `${(value / max) * 100}%` : "0%");
-	const dense = buckets.length > 24;
-	return (
-		<div className={`${styles.usageBars} ${dense ? styles.usageBarsDense : ""}`} role="img">
-			{buckets.map((bucket) => (
-				<div
-					className={styles.usageBarCol}
-					data-usage-bucket={bucket.at}
-					key={bucket.at}
-					title={bucketTitle(bucket)}
-				>
-					{stacked ? (
-						<div className={styles.usageStack}>
-							{series.map((item) => {
-								const value = item.value(bucket);
-								return value > 0 ? (
-									<span
-										className={`${styles.usageSeg} ${item.barClass}`}
-										key={item.key}
-										style={{ height: height(value) }}
-									/>
-								) : null;
-							})}
-						</div>
-					) : (
-						<div className={styles.usageGroup}>
-							{series.map((item) => {
-								const value = item.value(bucket);
-								return value > 0 ? (
-									<span
-										className={`${styles.usageGroupBar} ${item.barClass}`}
-										key={item.key}
-										style={{ height: height(value) }}
-									/>
-								) : (
-									<span className={styles.usageGroupBar} key={item.key} />
-								);
-							})}
-						</div>
-					)}
-				</div>
-			))}
-		</div>
-	);
-}
-
-function TokenLineChart({
-	buckets,
-	series,
-	bucketTitle,
-}: {
-	readonly buckets: readonly UsageBucket[];
-	readonly series: readonly TokenSeries[];
-	readonly bucketTitle: (bucket: UsageBucket) => string;
-}) {
-	const max = buckets.reduce((highest, bucket) => Math.max(highest, ...series.map((item) => item.value(bucket))), 0);
-	const width = 360;
-	const height = 58;
-	const x = (index: number): number => (buckets.length <= 1 ? 0 : (index / (buckets.length - 1)) * width);
-	const y = (value: number): number => (max > 0 ? height - (value / max) * (height - 2) - 1 : height);
-	const points = (item: TokenSeries): string =>
-		buckets.map((bucket, index) => `${x(index).toFixed(1)},${y(item.value(bucket)).toFixed(1)}`).join(" ");
-	const showPoints = buckets.length <= 48;
-	return (
-		<svg
-			aria-label="Token"
-			className={styles.lineChart}
-			preserveAspectRatio="none"
-			role="img"
-			viewBox={`0 0 ${width} ${height}`}
-		>
-			{series.map((item) => (
-				<polyline className={item.lineClass} key={item.key} points={points(item)} />
-			))}
-			{showPoints
-				? buckets.map((bucket, index) =>
-						series.map((item) => (
-							<circle
-								className={item.lineClass}
-								cx={x(index)}
-								cy={y(item.value(bucket))}
-								key={`${bucket.at}-${item.key}`}
-								r={2}
-							>
-								<title>{bucketTitle(bucket)}</title>
-							</circle>
-						)),
-					)
-				: null}
-		</svg>
-	);
-}
-
-/** Axis labels at the first, last and between them: at most four, evenly spaced. */
-function axisIndexes(count: number): number[] {
-	if (count <= 1) return count === 1 ? [0] : [];
-	const wanted = 4;
-	const indices = new Set<number>([0, count - 1]);
-	for (let step = 1; step < wanted - 1; step++) {
-		indices.add(Math.round((step * (count - 1)) / (wanted - 1)));
-	}
-	return [...indices].sort((a, b) => a - b);
-}
-
-/** The last 5 hours of tool calls: a stacked bar per hour and each kind's share in the legend. */
-function ToolUsageBars({ hours, total }: { readonly hours: UsageStatsSnapshot["toolHours"]; readonly total: number }) {
-	const { t } = useMessages(messages);
-	const max = hours.reduce((highest, hour) => Math.max(highest, hour.total), 0);
-	const height = (value: number): string => (max > 0 ? `${(value / max) * 100}%` : "0%");
-	return (
-		<div className={styles.usageChart} data-usage-tools="">
-			<div className={styles.trendHead}>
-				<span className={styles.subhead}>{t("toolUsageTitle")}</span>
-				<span className={styles.usageTotal}>{t("toolTotal", `${total}`)}</span>
+			<div className={styles.chartLegend}>
+				<span>
+					<i className={`${styles.swatch} ${styles.segCached}`} />
+					{t("legendCached")}
+				</span>
+				<span>
+					<i className={`${styles.swatch} ${styles.segUncached}`} />
+					{t("legendUncached")}
+				</span>
+				<span>
+					<i className={`${styles.swatch} ${styles.segOutput}`} />
+					{t("legendOutput")}
+				</span>
 			</div>
-			{hours.length === 0 ? (
-				<p className={styles.faded}>{t("usageEmpty")}</p>
-			) : (
-				<>
-					<div aria-label={t("toolUsageTitle")} className={styles.usageBars} role="img">
-						{hours.map((hour) => (
-							<div
-								className={styles.usageBarCol}
-								data-usage-hour={hour.hour}
-								key={hour.hour}
-								title={`${hour.hour} · ${t("toolTotal", `${hour.total}`)}`}
-							>
-								<div className={styles.usageStack}>
-									{hour.counts.map((entry) =>
-										entry.count > 0 ? (
-											<span
-												className={`${styles.usageSeg} ${toolTone(entry.tool)}`}
-												key={entry.tool}
-												style={{ height: height(entry.count) }}
-												title={`${toolLabel(t, entry.tool)} ${entry.count}`}
-											/>
-										) : null,
-									)}
-								</div>
-								<span className={styles.usageBarLabel}>{hour.hour}</span>
-							</div>
-						))}
-					</div>
-					<div className={styles.legend}>
-						{TOOL_CODES.map((tool) => (
-							<span key={tool}>
-								<i className={`${styles.usageSwatch} ${toolTone(tool)}`} />
-								{toolLabel(t, tool)}
-							</span>
-						))}
-					</div>
-				</>
-			)}
 		</div>
 	);
 }
@@ -977,6 +609,71 @@ function toolTone(tool: string): string {
 		default:
 			return styles.segTool0;
 	}
+}
+
+/** The last 5 hours of tool calls: tiny stacked bars, the total, and only the tool kinds actually used in the legend. */
+function ToolUsageBars({ hours, total }: { readonly hours: UsageStatsSnapshot["toolHours"]; readonly total: number }) {
+	const { t } = useMessages(messages);
+	const max = hours.reduce((highest, hour) => Math.max(highest, hour.total), 0);
+	const byTool = new Map<string, number>();
+	for (const hour of hours) {
+		for (const entry of hour.counts) byTool.set(entry.tool, (byTool.get(entry.tool) ?? 0) + entry.count);
+	}
+	const used = TOOL_CODES.filter((code) => (byTool.get(code) ?? 0) > 0);
+	const height = (value: number): string => (max > 0 ? `${(value / max) * 100}%` : "0%");
+	return (
+		<div className={styles.toolPanel} data-usage-tools="">
+			<div className={styles.toolHead}>
+				<span className={styles.subhead}>{t("toolTitle")}</span>
+				<span className={styles.toolTotal}>{t("toolTotal", formatCount(total))}</span>
+			</div>
+			{hours.length === 0 ? (
+				<p className={styles.faded}>{t("usageEmpty")}</p>
+			) : (
+				<>
+					<div aria-label={t("toolTitle")} className={styles.toolBars} role="img">
+						{hours.map((hour) => (
+							<div
+								className={styles.toolColumn}
+								data-usage-hour={hour.hour}
+								key={hour.hour}
+								title={`${hour.hour} · ${t("toolTotal", formatCount(hour.total))}`}
+							>
+								<div className={styles.toolTrack}>
+									{hour.total > 0 ? (
+										<div className={styles.toolBar} style={{ height: height(hour.total) }}>
+											{hour.counts.map((entry) =>
+												entry.count > 0 ? (
+													<span
+														className={`${styles.daySeg} ${toolTone(entry.tool)}`}
+														key={entry.tool}
+														style={{ flexGrow: entry.count }}
+													/>
+												) : null,
+											)}
+										</div>
+									) : (
+										<span className={styles.dayEmpty} />
+									)}
+								</div>
+								<span className={styles.toolHour}>{hour.hour.slice(0, 2)}</span>
+							</div>
+						))}
+					</div>
+					{used.length > 0 ? (
+						<div className={styles.chartLegend}>
+							{used.map((code) => (
+								<span key={code}>
+									<i className={`${styles.swatch} ${toolTone(code)}`} />
+									{toolLabel(t, code)} {formatCount(byTool.get(code) ?? 0)}
+								</span>
+							))}
+						</div>
+					) : null}
+				</>
+			)}
+		</div>
+	);
 }
 
 function healthWord(level: HealthLevel): "healthOk" | "healthWarn" | "healthCritical" {

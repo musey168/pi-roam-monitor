@@ -19,7 +19,6 @@ import {
 	type LocalSnapshot,
 	Monitor,
 	type TokenPlanSnapshot,
-	type UsageQuery,
 	type UsageStatsSnapshot,
 } from "../contract.ts";
 import { MonitorPaneView } from "../monitor-pane.tsx";
@@ -84,15 +83,10 @@ function tokenPlanFixture(): TokenPlanSnapshot {
 	};
 }
 
-function defaultQuery(): UsageQuery {
-	return { range: "7d", customStart: "", customEnd: "", granularity: "day", models: [] };
-}
-
 function usageFixture(): UsageStatsSnapshot {
 	return {
 		updatedAt: NOW,
 		error: null,
-		query: defaultQuery(),
 		totalTokens: 4_684_042_000,
 		inputTokens: 4_665_495_140,
 		cachedTokens: 4_558_720_000,
@@ -120,17 +114,6 @@ function usageFixture(): UsageStatsSnapshot {
 				totalTokens: 2_291_159_848,
 			},
 		],
-		models: [
-			{ id: "auto", name: "自动" },
-			{ id: "qwen4-max", name: "Qwen4-Max" },
-		],
-		subscription: {
-			plan: "pro",
-			status: "VALID",
-			expiresAt: new Date(2027, 0, 23, 0, 0).getTime(),
-			remainingDays: 28,
-			autoRenew: false,
-		},
 		toolHours: [
 			{
 				hour: "14:00",
@@ -164,7 +147,6 @@ let local: StandInValue<LocalSnapshot>;
 let disk: StandInValue<DiskSnapshot>;
 let tokenPlan: StandInValue<TokenPlanSnapshot>;
 let usage: StandInValue<UsageStatsSnapshot>;
-let queries: UsageQuery[];
 let refreshes: number;
 
 function monitorStandIn(): StandIn {
@@ -177,11 +159,6 @@ function monitorStandIn(): StandIn {
 					disk: disk.watch(self),
 					tokenPlan: tokenPlan.watch(self),
 					usage: usage.watch(self),
-					setUsageQuery: async (query: UsageQuery) => {
-						queries.push(query);
-						usage.set({ ...usage.value, query });
-						return null;
-					},
 					refresh: async () => {
 						refreshes += 1;
 						return null;
@@ -198,7 +175,6 @@ beforeEach(async () => {
 	disk = standInValue(diskFixture());
 	tokenPlan = standInValue(tokenPlanFixture());
 	usage = standInValue(usageFixture());
-	queries = [];
 	refreshes = 0;
 	page = await pageStandIns(
 		{
@@ -283,22 +259,26 @@ it("draws the local block, the storage breakdown, and the merged Token Plan bloc
 	assert.ok(text.includes("2027年1月23日 00:00"));
 	assert.equal(text.includes("配额数据"), false);
 
-	// Subscription details.
-	const subscription = document.querySelector("[data-subscription]");
-	assert.ok(subscription?.textContent?.includes("Pro"));
-	assert.ok(subscription?.textContent?.includes("28 天"));
-	assert.ok(subscription?.textContent?.includes("否"));
+	// No subscription block, quota-data row or query controls: just the refresh button.
+	assert.equal(text.includes("配额数据"), false);
+	assert.equal(text.includes("订阅信息"), false);
+	assert.equal(text.includes("套餐档位"), false);
+	assert.equal(document.querySelector("[data-subscription]"), null);
+	assert.equal(document.querySelector("select"), null);
+	for (const control of ["近 30 天", "自定义", "折线图", "堆叠", "时间范围"]) {
+		assert.equal(text.includes(control), false, control);
+	}
 
-	// Usage totals, breakdown, call statistics and the restored tool-usage block.
+	// Usage summary: totals, cache hit, daily bars, quiet breakdown, call line and tool usage.
 	assert.ok(text.includes("4684.04M"));
 	assert.ok(text.includes("98%"));
-	assert.ok(text.includes("缓存/总输入 token：4558.72M / 4665.50M"));
+	assert.ok(text.includes("缓存 4558.72M / 输入 4665.50M"));
 	const breakdown = document.querySelector("[data-token-breakdown]");
-	for (const label of ["输入 Token", "输出 Token", "缓存输入 Token", "未缓存输入 Token", "图片 Token"]) {
+	for (const label of ["输入", "输出", "缓存输入", "未缓存输入", "图片 Token"]) {
 		assert.ok(breakdown?.textContent?.includes(label), label);
 	}
 	const calls = document.querySelector("[data-call-stats]");
-	assert.ok(calls?.textContent?.includes("1000"));
+	assert.ok(calls?.textContent?.includes("1,000"));
 	assert.ok(calls?.textContent?.includes("97%"));
 	assert.ok(calls?.textContent?.includes("27"));
 	assert.ok(calls?.textContent?.includes("4.38 秒"));
@@ -307,28 +287,13 @@ it("draws the local block, the storage breakdown, and the merged Token Plan bloc
 	assert.ok(document.querySelector("[data-usage-bucket]")?.getAttribute("title")?.includes("1021.98M"));
 	assert.ok(text.includes("28 次"));
 	assert.equal(document.querySelectorAll("[data-usage-hour]").length, 2);
+	assert.ok(document.querySelector("[data-usage-tools]")?.textContent?.includes("网页搜索 24"));
 	assert.equal(document.querySelectorAll("[data-monitor-section]").length, 2);
 	assert.deepEqual(page.errors, []);
 });
 
-it("switches the chart type and stacked mode, sends queries and refreshes", async () => {
+it("refreshes from the header button", async () => {
 	await page.screen.findByText("阿里云 Token Plan");
-	await page.user.click(page.screen.getByRole("button", { name: "折线图" }));
-	await waitFor(() => assert.equal(document.querySelectorAll("[data-usage-chart] polyline").length, 3));
-	assert.equal(document.querySelectorAll("[data-usage-bucket]").length, 0);
-
-	await page.user.click(page.screen.getByRole("button", { name: "柱状图" }));
-	await waitFor(() => assert.equal(document.querySelectorAll("[data-usage-bucket]").length, 2));
-	await page.user.click(page.screen.getByRole("button", { name: "分组" }));
-	await waitFor(() => assert.ok(document.querySelectorAll("[data-usage-bucket] [style]").length >= 2));
-
-	await page.user.click(page.screen.getByRole("button", { name: "近 30 天" }));
-	await waitFor(() => assert.equal(queries.length, 1));
-	assert.equal(queries[0]?.range, "30d");
-	await page.user.click(page.screen.getByRole("button", { name: "按小时" }));
-	await waitFor(() => assert.equal(queries.length, 2));
-	assert.equal(queries[1]?.granularity, "hour");
-
 	await page.user.click(page.screen.getByRole("button", { name: "刷新" }));
 	await waitFor(() => assert.equal(refreshes, 1));
 	assert.deepEqual(page.errors, []);

@@ -1,17 +1,14 @@
-// The console gateway's answers, the usage query windows and the buckets the pane draws, over real-shaped payloads.
+// The console gateway's answers, the usage windows and the buckets the pane draws, over real-shaped payloads.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
 	buildTokenBuckets,
 	buildToolHours,
-	normalizeUsageQuery,
 	parseModelMonitor,
 	parseModelStatistic,
-	parseSubscription,
-	parseTokenPlanModels,
 	readGatewayResult,
 	toolUsageWindow,
-	usageWindow,
+	weeklyWindow,
 } from "../usage.ts";
 
 const local = (y: number, m: number, d: number, h = 0, minute = 0): number =>
@@ -113,89 +110,12 @@ describe("parseModelMonitor", () => {
 	});
 });
 
-describe("parseSubscription and parseTokenPlanModels", () => {
-	it("reads the subscription fields, null without a plan code", () => {
-		assert.deepEqual(
-			parseSubscription({
-				specCode: "pro",
-				status: "VALID",
-				endTime: 1800633600000,
-				remainingDays: 28,
-				autoRenewFlag: false,
-			}),
-			{ plan: "pro", status: "VALID", expiresAt: 1800633600000, remainingDays: 28, autoRenew: false },
-		);
-		assert.equal(parseSubscription({}), null);
-	});
-
-	it("reads model ids and their localized display names", () => {
-		const models = parseTokenPlanModels({
-			list: [
-				{ modelId: "auto", name: '{"en-US":"Auto","zh-CN":"自动"}' },
-				{ modelId: "qwen4-max", name: '{"en-US":"Qwen4-Max"}' },
-				{ modelId: "plain", name: "Plain" },
-				{ modelId: "raw", name: "not json" },
-				{ modelId: "" },
-			],
-		});
-		assert.deepEqual(models, [
-			{ id: "auto", name: "自动" },
-			{ id: "qwen4-max", name: "Qwen4-Max" },
-			{ id: "plain", name: "Plain" },
-			{ id: "raw", name: "not json" },
-		]);
-	});
-});
-
-describe("normalizeUsageQuery", () => {
-	it("drops invalid dates and blank or duplicate models", () => {
-		const query = normalizeUsageQuery({
-			range: "custom",
-			customStart: "2026-12-20",
-			customEnd: "2026-02-30",
-			granularity: "hour",
-			models: ["qwen4-max", " ", "qwen4-max", "qwen3.8-plus"],
-		});
-		assert.deepEqual(query, {
-			range: "custom",
-			customStart: "2026-12-20",
-			customEnd: "",
-			granularity: "hour",
-			models: ["qwen4-max", "qwen3.8-plus"],
-		});
-	});
-});
-
-describe("usageWindow", () => {
-	const now = local(2026, 12, 25, 15);
-
-	it("covers the last 7 days including today, by day", () => {
-		const window = usageWindow({ range: "7d", customStart: "", customEnd: "", granularity: "day", models: [] }, now);
+describe("weeklyWindow", () => {
+	it("covers the last 7 local days including today, as day buckets", () => {
+		const window = weeklyWindow(local(2026, 12, 25, 15));
 		assert.equal(window.start, local(2026, 12, 19));
 		assert.equal(window.end, local(2026, 12, 26));
 		assert.equal(window.stepMs, 86_400_000);
-	});
-
-	it("covers the last 30 days and the calendar month", () => {
-		const last30 = usageWindow({ range: "30d", customStart: "", customEnd: "", granularity: "day", models: [] }, now);
-		assert.equal(last30.start, local(2026, 11, 26));
-		assert.equal(last30.end, local(2026, 12, 26));
-		const month = usageWindow(
-			{ range: "month", customStart: "", customEnd: "", granularity: "day", models: [] },
-			now,
-		);
-		assert.equal(month.start, local(2026, 12, 1));
-		assert.equal(month.end, local(2026, 12, 26));
-	});
-
-	it("uses custom dates inclusively, swapping them when reversed, and hour steps", () => {
-		const window = usageWindow(
-			{ range: "custom", customStart: "2026-12-23", customEnd: "2026-12-20", granularity: "hour", models: [] },
-			now,
-		);
-		assert.equal(window.start, local(2026, 12, 20));
-		assert.equal(window.end, local(2026, 12, 24));
-		assert.equal(window.stepMs, 3_600_000);
 	});
 });
 

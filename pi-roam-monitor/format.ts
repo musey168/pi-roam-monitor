@@ -97,6 +97,12 @@ export function formatBucketLabel(at: number, granularity: "day" | "hour"): stri
 	return `${date.getMonth() + 1}/${date.getDate()}`;
 }
 
+/** A count with thousands separators: "27,813". */
+export function formatCount(value: number): string {
+	if (!Number.isFinite(value)) return "—";
+	return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
 /** A local date and hour: "12/25 15:00". */
 export function formatShortDateTime(ms: number): string {
 	const date = new Date(ms);

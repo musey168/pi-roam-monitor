@@ -5,6 +5,7 @@ import {
 	formatBucketLabel,
 	formatBytes,
 	formatClock,
+	formatCount,
 	formatDayLabel,
 	formatDecimalGB,
 	formatDuration,
@@ -82,6 +83,8 @@ describe("numbers", () => {
 		assert.equal(formatLatency(4380), "4.38 秒");
 		assert.equal(formatLatency(438), "438 ms");
 		assert.equal(formatLatency(0), "—");
+		assert.equal(formatCount(27_813), "27,813");
+		assert.equal(formatCount(Number.NaN), "—");
 		const noon = new Date(2026, 11, 25, 15, 20).getTime();
 		assert.equal(formatBucketLabel(noon, "day"), "12/25");
 		assert.equal(formatBucketLabel(noon, "hour"), "15:00");

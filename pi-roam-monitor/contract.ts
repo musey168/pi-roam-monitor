@@ -92,43 +92,6 @@ export const TokenPlanSnapshot = obj({
 /** See `TokenPlanSnapshot`. */
 export type TokenPlanSnapshot = Static<typeof TokenPlanSnapshot>;
 
-/** The usage time ranges the pane offers. */
-export const UsageRange = oneOf("7d", "30d", "month", "custom");
-/** See `UsageRange`. */
-export type UsageRange = Static<typeof UsageRange>;
-
-/** The chart's bucket size. */
-export const UsageGranularity = oneOf("day", "hour");
-/** See `UsageGranularity`. */
-export type UsageGranularity = Static<typeof UsageGranularity>;
-
-/** What the usage statistics are queried for: time range (custom dates "YYYY-MM-DD" local), bucket size and models. */
-export const UsageQuery = obj({
-	range: UsageRange,
-	customStart: str(),
-	customEnd: str(),
-	granularity: UsageGranularity,
-	models: arr(str(), { max: 100 }),
-});
-/** See `UsageQuery`. */
-export type UsageQuery = Static<typeof UsageQuery>;
-
-/** The Token Plan subscription's standing. */
-export const SubscriptionInfo = obj({
-	plan: str(),
-	status: str(),
-	expiresAt: num(),
-	remainingDays: num(),
-	autoRenew: bool(),
-});
-/** See `SubscriptionInfo`. */
-export type SubscriptionInfo = Static<typeof SubscriptionInfo>;
-
-/** One model the Token Plan offers: its id and display name. */
-export const UsageModel = obj({ id: str(), name: str() });
-/** See `UsageModel`. */
-export type UsageModel = Static<typeof UsageModel>;
-
 /** The tool kinds Aliyun's token-plan usage reports, in the console's order. */
 export const TOOL_CODES = [
 	"code_interpreter_count",
@@ -162,13 +125,12 @@ export const UsageBucket = obj({
 export type UsageBucket = Static<typeof UsageBucket>;
 
 /**
- * Aliyun Token Plan's usage statistics for the pane: the query it was sampled for, token totals and breakdown, call
- * statistics, subscription details, the model list and the time buckets, from the console gateway with `bl`'s login.
+ * Aliyun Token Plan's usage summary for the pane: the last 7 days' token totals and breakdown, call statistics, daily
+ * buckets, and the last 5 hours' tool calls, from the console gateway with `bl`'s login.
  */
 export const UsageStatsSnapshot = obj({
 	updatedAt: int(),
 	error: nullable(str()),
-	query: UsageQuery,
 	totalTokens: num(),
 	inputTokens: num(),
 	cachedTokens: num(),
@@ -181,8 +143,6 @@ export const UsageStatsSnapshot = obj({
 	callSuccessPercent: nullable(num()),
 	avgCallDurationMs: num(),
 	buckets: arr(UsageBucket),
-	models: arr(UsageModel),
-	subscription: nullable(SubscriptionInfo),
 	toolHours: arr(ToolUsageHour),
 	toolTotal: num(),
 });
@@ -200,7 +160,6 @@ export const Monitor = monitorPlugin.remote("monitor", {
 	admission: obj({}),
 	state: { local: LocalSnapshot, disk: DiskSnapshot, tokenPlan: TokenPlanSnapshot, usage: UsageStatsSnapshot },
 	methods: {
-		setUsageQuery: method(UsageQuery),
 		refresh: method(obj({})),
 	},
 });

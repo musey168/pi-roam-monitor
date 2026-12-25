@@ -1,6 +1,6 @@
 /* The monitor pane (monitor-pane.tsx): one compact column for a session's side panel, this Mac (with its storage
- * breakdown) then the Aliyun Token Plan (quota, subscription, usage statistics and tools). The pane host gives it its
- * inset; the column follows its own width. */
+ * breakdown) then the Aliyun Token Plan (quota and a glanceable usage summary). The pane host gives it its inset; the
+ * column follows its own width. */
 
 .pane {
 	container-type: inline-size;
@@ -380,6 +380,14 @@
 	margin-block: 2px;
 }
 
+.quotaRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
 .quota {
 	display: flex;
 	align-items: baseline;
@@ -397,156 +405,143 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
-.controls {
-	display: flex;
-	flex-direction: column;
-	gap: var(--semantic-dimension-space-gap-x-small);
-	min-inline-size: 0;
-}
-
-.controlRow {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
-	min-inline-size: 0;
-}
-
-.controlLabel {
+.quotaReset {
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-tertiary);
-	white-space: nowrap;
-}
-
-.segments {
-	display: inline-flex;
-	overflow: hidden;
-	margin: 0;
-	padding: 0;
-	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
-	border-radius: var(--semantic-dimension-radius-small);
-	min-inline-size: 0;
-}
-
-.segment {
-	padding: 2px 8px;
-	border: none;
-	color: var(--semantic-color-text-secondary);
-	background: transparent;
-	font: var(--semantic-typography-ui-tertiary);
-	white-space: nowrap;
-	cursor: pointer;
-}
-
-.segment + .segment {
-	border-inline-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
-}
-
-.segmentOn {
-	color: var(--semantic-color-text-primary);
-	background: var(--semantic-color-background-fill-secondary);
-	font: var(--semantic-typography-ui-label);
-}
-
-.dateField {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-}
-
-.dateInput,
-.modelSelect {
-	padding: 2px 6px;
-	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
-	border-radius: var(--semantic-dimension-radius-small);
-	color: var(--semantic-color-text-primary);
-	background: var(--semantic-color-background-surface);
-	font: var(--semantic-typography-ui-tertiary);
-	min-inline-size: 0;
-}
-
-.modelSelect {
-	max-inline-size: 14rem;
-}
-
-.statGrid {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
-	min-inline-size: 0;
-}
-
-.stat {
-	display: flex;
-	flex-direction: column;
-	gap: 1px;
-	min-inline-size: 0;
-}
-
-.statValue {
-	font: var(--semantic-typography-ui-secondary);
-	font-variant-numeric: tabular-nums;
-	overflow-wrap: anywhere;
-}
-
-.statLabel {
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-tertiary);
-}
-
-.usageTotals {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: var(--semantic-dimension-space-gap-small);
-	min-inline-size: 0;
-}
-
-.usageMetric {
-	display: flex;
-	flex-direction: column;
-	gap: var(--semantic-dimension-space-gap-xx-small);
-	min-inline-size: 0;
-}
-
-.usageMetricValue {
-	font: var(--semantic-typography-heading-app-1);
-	font-variant-numeric: tabular-nums;
-	line-height: 1;
-}
-
-.usageMetricLabel {
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-secondary);
-}
-
-.usageMetricSub {
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-tertiary);
-	overflow-wrap: anywhere;
-}
-
-.usageTotal {
-	font: var(--semantic-typography-ui-secondary);
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
 
-.usageChart {
+.usageHead {
 	display: flex;
-	flex-direction: column;
-	gap: var(--semantic-dimension-space-gap-x-small);
-	min-inline-size: 0;
-}
-
-.trendHead {
-	display: flex;
-	flex-wrap: wrap;
 	align-items: baseline;
 	justify-content: space-between;
-	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
+	gap: var(--semantic-dimension-space-gap-x-small);
 }
 
-.legend {
+.usagePeriod {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	white-space: nowrap;
+}
+
+.usageHero {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	flex-wrap: wrap;
+}
+
+.heroMain,
+.heroSide {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-inline-size: 0;
+}
+
+.heroValue {
+	font: var(--semantic-typography-heading-app-1);
+	font-variant-numeric: tabular-nums;
+	line-height: 1.05;
+}
+
+.heroLabel {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.heroSide {
+	align-items: flex-end;
+	text-align: end;
+}
+
+.heroSideValue {
+	font: var(--semantic-typography-ui-primary);
+	font-size: 1.25rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.1;
+}
+
+.heroSideLabel {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.usageNote {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+}
+
+.dailyChart {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.dailyBars {
+	display: flex;
+	align-items: flex-end;
+	gap: 6px;
+	min-inline-size: 0;
+}
+
+.dayColumn {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	min-inline-size: 0;
+}
+
+.dayTrack {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	inline-size: 100%;
+	block-size: 56px;
+}
+
+.dayBar {
+	display: flex;
+	flex-direction: column-reverse;
+	inline-size: 100%;
+	max-inline-size: 24px;
+	overflow: hidden;
+	border-radius: 5px 5px 2px 2px;
+}
+
+.daySeg {
+	display: block;
+	flex-basis: 0;
+	inline-size: 100%;
+	min-block-size: 1px;
+}
+
+.dayEmpty {
+	display: block;
+	inline-size: 60%;
+	max-inline-size: 16px;
+	block-size: 2px;
+	border-radius: 2px;
+	background: var(--semantic-color-border-secondary);
+}
+
+.dayLabel,
+.toolHour {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.chartLegend {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--semantic-dimension-space-gap-xx-small) var(--semantic-dimension-space-gap-small);
@@ -554,108 +549,120 @@
 	font: var(--semantic-typography-ui-tertiary);
 }
 
-.legend > span {
+.chartLegend > span {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
 	white-space: nowrap;
 }
 
-.usageSwatch {
+.swatch {
 	display: inline-block;
 	inline-size: 8px;
 	block-size: 8px;
 	border-radius: 2px;
 }
 
-.usageBars {
-	display: flex;
-	align-items: stretch;
-	gap: var(--semantic-dimension-space-gap-x-small);
-	block-size: 78px;
+.tokenStrip {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(4.2rem, 1fr));
+	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
 	min-inline-size: 0;
 }
 
-.usageBarsDense {
+.stripCell {
+	display: flex;
+	flex-direction: column;
 	gap: 1px;
+	min-inline-size: 0;
 }
 
-.usageBarCol {
+.stripValue {
+	font: var(--semantic-typography-ui-secondary);
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+
+.stripLabel {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.callLine {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-xx-small) var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.callLine > span {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 3px;
+	white-space: nowrap;
+}
+
+.callLine b {
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+}
+
+.toolPanel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+	padding-block-start: var(--semantic-dimension-space-padding-x-small);
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.toolHead {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.toolTotal {
+	font: var(--semantic-typography-ui-secondary);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.toolBars {
+	display: flex;
+	align-items: flex-end;
+	gap: 6px;
+	min-inline-size: 0;
+}
+
+.toolColumn {
 	display: flex;
 	flex: 1;
 	flex-direction: column;
 	align-items: center;
-	justify-content: flex-end;
-	gap: 4px;
-	block-size: 100%;
+	gap: 3px;
 	min-inline-size: 0;
 }
 
-.usageStack {
-	display: flex;
-	flex-direction: column-reverse;
-	inline-size: 100%;
-	max-inline-size: 28px;
-	block-size: 58px;
-	overflow: hidden;
-	border-radius: var(--semantic-dimension-radius-small);
-	background: var(--semantic-color-background-fill-secondary);
-}
-
-.usageGroup {
+.toolTrack {
 	display: flex;
 	align-items: flex-end;
 	justify-content: center;
-	gap: 1px;
 	inline-size: 100%;
-	max-inline-size: 28px;
-	block-size: 58px;
+	block-size: 34px;
 }
 
-.usageGroupBar {
-	display: block;
-	flex: 1;
-	min-inline-size: 0;
-	border-radius: 1px 1px 0 0;
-}
-
-.usageSeg {
-	display: block;
-	inline-size: 100%;
-	min-block-size: 1px;
-}
-
-.usageBarLabel {
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-tertiary);
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-}
-
-.usageAxis {
+.toolBar {
 	display: flex;
-	justify-content: space-between;
-	gap: var(--semantic-dimension-space-gap-x-small);
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-tertiary);
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-}
-
-.lineChart {
+	flex-direction: column-reverse;
 	inline-size: 100%;
-	block-size: 58px;
-	overflow: visible;
-}
-
-.lineChart polyline {
-	fill: none;
-	stroke-width: 1.5;
-	vector-effect: non-scaling-stroke;
-}
-
-.lineChart circle {
-	stroke: none;
+	max-inline-size: 36px;
+	overflow: hidden;
+	border-radius: 4px 4px 2px 2px;
 }
 
 .segCached {
@@ -668,21 +675,6 @@
 
 .segOutput {
 	background: var(--semantic-color-text-positive);
-}
-
-.lineCached {
-	stroke: var(--semantic-color-text-information);
-	fill: var(--semantic-color-text-information);
-}
-
-.lineUncached {
-	stroke: var(--semantic-color-text-warning);
-	fill: var(--semantic-color-text-warning);
-}
-
-.lineOutput {
-	stroke: var(--semantic-color-text-positive);
-	fill: var(--semantic-color-text-positive);
 }
 
 .segTool0 {

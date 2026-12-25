@@ -1,16 +1,7 @@
-// Aliyun Token Plan usage statistics: reading the console gateway's envelopes and shaping its series into the
-// day/hour buckets the pane draws. Pure functions over parsed JSON, queries and epoch milliseconds, so tests run
-// without Aliyun.
-import {
-	type SubscriptionInfo,
-	TOOL_CODES,
-	type ToolCode,
-	type ToolUsageCount,
-	type ToolUsageHour,
-	type UsageBucket,
-	type UsageModel,
-	type UsageQuery,
-} from "./contract.ts";
+// Aliyun Token Plan usage statistics: reading the console gateway's envelopes and shaping its series into the daily
+// and hourly buckets the pane draws. Pure functions over parsed JSON and epoch milliseconds, so tests run without
+// Aliyun.
+import { TOOL_CODES, type ToolCode, type ToolUsageCount, type ToolUsageHour, type UsageBucket } from "./contract.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -128,140 +119,20 @@ export function parseModelMonitor(payload: Record<string, unknown>): Record<stri
 	return series;
 }
 
-/** Reads the subscription answer: plan code, status, expiry, remaining days and auto-renew. */
-export function parseSubscription(payload: Record<string, unknown>): SubscriptionInfo | null {
-	const plan = typeof payload.specCode === "string" ? payload.specCode : "";
-	if (plan === "") return null;
-	return {
-		plan,
-		status: typeof payload.status === "string" ? payload.status : "",
-		expiresAt: finiteNumber(payload.endTime) ?? 0,
-		remainingDays: finiteNumber(payload.remainingDays) ?? 0,
-		autoRenew: payload.autoRenewFlag === true,
-	};
-}
-
-/** A model's display name: its i18n JSON (`{"zh-CN":…,"en-US":…}`), else the raw string, else its id. */
-function modelDisplayName(raw: unknown, fallback: string): string {
-	if (typeof raw === "string" && raw.trim() !== "") {
-		try {
-			const parsed: unknown = JSON.parse(raw);
-			if (isRecord(parsed)) {
-				for (const key of ["zh-CN", "zh", "en-US", "en"]) {
-					const name = parsed[key];
-					if (typeof name === "string" && name.trim() !== "") return name;
-				}
-			}
-		} catch {
-			return raw.trim();
-		}
-		return raw.trim();
-	}
-	return fallback;
-}
-
-/** Reads `listTokenPlanModels`'s payload (`list: [{ modelId, name }]`) into the model choices. */
-export function parseTokenPlanModels(payload: Record<string, unknown>): UsageModel[] {
-	const models: UsageModel[] = [];
-	const seen = new Set<string>();
-	for (const item of Array.isArray(payload.list) ? payload.list : []) {
-		if (!isRecord(item)) continue;
-		const id = typeof item.modelId === "string" ? item.modelId : "";
-		if (id === "" || seen.has(id)) continue;
-		seen.add(id);
-		models.push({ id, name: modelDisplayName(item.name, id) });
-	}
-	return models;
-}
-
-/** A "YYYY-MM-DD" local date at midnight, or null when the text is not a real calendar date. */
-export function parseLocalDate(text: string): Date | null {
-	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-	if (match === null) return null;
-	const year = Number(match[1]);
-	const month = Number(match[2]);
-	const day = Number(match[3]);
-	const date = new Date(year, month - 1, day);
-	if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
-	date.setHours(0, 0, 0, 0);
-	return date;
-}
-
 function addLocalDays(date: Date, days: number): Date {
 	const shifted = new Date(date);
 	shifted.setDate(shifted.getDate() + days);
 	return shifted;
 }
 
-function localDateString(date: Date): string {
-	const pad = (value: number): string => (value < 10 ? `0${value}` : `${value}`);
-	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/** Cleans a query from the page: valid dates only, deduplicated model ids, no blanks. */
-export function normalizeUsageQuery(query: UsageQuery): UsageQuery {
-	const customStart = parseLocalDate(query.customStart) === null ? "" : query.customStart;
-	const customEnd = parseLocalDate(query.customEnd) === null ? "" : query.customEnd;
-	const models: string[] = [];
-	for (const model of query.models) {
-		const id = model.trim();
-		if (id !== "" && !models.includes(id) && models.length < 100) models.push(id);
-	}
-	return {
-		range: query.range,
-		customStart: query.range === "custom" ? customStart : query.customStart,
-		customEnd: query.range === "custom" ? customEnd : query.customEnd,
-		granularity: query.granularity,
-		models,
-	};
-}
-
-/** The local-day/default date strings for a custom range: the last 7 days up to today. */
-export function defaultCustomDates(now: number): { readonly customStart: string; readonly customEnd: string } {
+/** The last 7 local days (today included), as day buckets. */
+export function weeklyWindow(now: number): { readonly start: number; readonly end: number; readonly stepMs: number } {
 	const today = new Date(now);
 	today.setHours(0, 0, 0, 0);
 	return {
-		customStart: localDateString(addLocalDays(today, -6)),
-		customEnd: localDateString(today),
-	};
-}
-
-/** The local time window and bucket step a query asks the gateway for. */
-export function usageWindow(
-	query: UsageQuery,
-	now: number,
-): { readonly start: number; readonly end: number; readonly stepMs: number } {
-	const today = new Date(now);
-	today.setHours(0, 0, 0, 0);
-	let start: Date;
-	let end: Date;
-	switch (query.range) {
-		case "30d":
-			start = addLocalDays(today, -29);
-			end = addLocalDays(today, 1);
-			break;
-		case "month":
-			start = new Date(today.getFullYear(), today.getMonth(), 1);
-			end = addLocalDays(today, 1);
-			break;
-		case "custom": {
-			const from = parseLocalDate(query.customStart) ?? addLocalDays(today, -6);
-			const to = parseLocalDate(query.customEnd) ?? today;
-			const [first, last] = from.getTime() <= to.getTime() ? [from, to] : [to, from];
-			start = new Date(first);
-			start.setHours(0, 0, 0, 0);
-			end = addLocalDays(new Date(last), 1);
-			end.setHours(0, 0, 0, 0);
-			break;
-		}
-		default:
-			start = addLocalDays(today, -6);
-			end = addLocalDays(today, 1);
-	}
-	return {
-		start: start.getTime(),
-		end: end.getTime(),
-		stepMs: query.granularity === "hour" ? 3_600_000 : 86_400_000,
+		start: addLocalDays(today, -6).getTime(),
+		end: addLocalDays(today, 1).getTime(),
+		stepMs: 86_400_000,
 	};
 }
 

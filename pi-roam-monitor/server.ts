@@ -18,7 +18,7 @@ import {
 	type Watchable,
 	type Writable,
 } from "@earendil-works/pi-roam/v1";
-import type { DiskSnapshot, LocalSnapshot, TokenPlanSnapshot, UsageQuery, UsageStatsSnapshot } from "./contract.ts";
+import type { DiskSnapshot, LocalSnapshot, TokenPlanSnapshot, UsageStatsSnapshot } from "./contract.ts";
 import { Monitor } from "./contract.ts";
 import { collectDiskBreakdown, type DiskBreakdownReading } from "./disk-breakdown.ts";
 import { withError } from "./health.ts";
@@ -26,18 +26,15 @@ import { LocalSampler } from "./local-collector.ts";
 import { messages } from "./messages.ts";
 import { parseTokenPlan } from "./parsers.ts";
 import { isExpiredConsoleSession, run, withConsoleRenewal } from "./proc.ts";
-import { DEFAULT_USAGE_QUERY, EMPTY_DISK, EMPTY_LOCAL, EMPTY_TOKEN_PLAN, EMPTY_USAGE } from "./snapshots.ts";
+import { EMPTY_DISK, EMPTY_LOCAL, EMPTY_TOKEN_PLAN, EMPTY_USAGE } from "./snapshots.ts";
 import {
 	buildTokenBuckets,
 	buildToolHours,
-	normalizeUsageQuery,
 	parseModelMonitor,
 	parseModelStatistic,
-	parseSubscription,
-	parseTokenPlanModels,
 	readGatewayResult,
 	toolUsageWindow,
-	usageWindow,
+	weeklyWindow,
 } from "./usage.ts";
 
 /** How often each source is sampled while the monitor is held. */
@@ -55,8 +52,6 @@ const GATEWAY_TIMEOUT_MS = 15_000;
 /** The console gateway APIs the quota's usage statistics come from (the console page's own calls). */
 const MODEL_STATISTIC_API = "zeldaEasy.bailian-telemetry.platform-model.getModelStatistic";
 const MODEL_MONITOR_API = "zeldaEasy.bailian-telemetry.platform-model.getModelMonitorDataWithOss";
-const SUBSCRIPTION_API = "zeldaHttp.apikeyMgr./tokenplan/personal/api/v2/subscription";
-const TOKEN_PLAN_MODELS_API = "zeldaHttp.dashscopeModel./zelda/api/v1/modelCenter/listTokenPlanModels";
 
 /** The call-statistics fields `getModelStatistic` needs named together to compute them. */
 const STATISTIC_FIELDS = [
@@ -275,32 +270,29 @@ async function consoleRpc(
 	return result.payload;
 }
 
-/** Everything one usage-statistics sample calls, in parallel, for `query`. */
-async function fetchUsageStats(session: BlConsoleSession, query: UsageQuery): Promise<UsageStatsSnapshot> {
+/** Everything one usage-statistics sample calls, in parallel: the last 7 days' totals and days, the last 5 hours' tools. */
+async function fetchUsageStats(session: BlConsoleSession): Promise<UsageStatsSnapshot> {
 	const now = Date.now();
-	const window = usageWindow(query, now);
+	const week = weeklyWindow(now);
 	const tools = toolUsageWindow(now);
 	const metricFilters = [{ aggMethod: "sum", metricName: "model_usage" }];
-	const modelFilter = query.models.length > 0 ? { models: query.models } : {};
-	const [statJson, seriesJson, toolJson, subscriptionJson, modelsJson] = await Promise.all([
+	const [statJson, seriesJson, toolJson] = await Promise.all([
 		consoleRpc(session, MODEL_STATISTIC_API, {
 			reqDTO: {
 				productMode: "TokenPlanPersonal",
 				usageMetricFilters: metricFilters,
 				statisticFields: STATISTIC_FIELDS,
-				startTime: window.start,
-				endTime: window.end,
-				...modelFilter,
+				startTime: week.start,
+				endTime: week.end,
 			},
 		}),
 		consoleRpc(session, MODEL_MONITOR_API, {
 			reqDTO: {
 				productMode: "TokenPlanPersonal",
-				startTime: window.start,
-				endTime: window.end,
-				step: window.stepMs / 1000,
+				startTime: week.start,
+				endTime: week.end,
+				step: week.stepMs / 1000,
 				metricFilters,
-				...modelFilter,
 			},
 		}),
 		consoleRpc(session, MODEL_MONITOR_API, {
@@ -310,12 +302,7 @@ async function fetchUsageStats(session: BlConsoleSession, query: UsageQuery): Pr
 				endTime: tools.end,
 				step: tools.stepMs / 1000,
 				metricFilters,
-				...modelFilter,
 			},
-		}),
-		consoleRpc(session, SUBSCRIPTION_API, { queryInstanceInfoRequest: {} }),
-		consoleRpc(session, TOKEN_PLAN_MODELS_API, {
-			input: { pageNo: 1, pageSize: 100, edition: "PERSONAL" },
 		}),
 	]);
 	const totals = parseModelStatistic(statJson);
@@ -323,7 +310,6 @@ async function fetchUsageStats(session: BlConsoleSession, query: UsageQuery): Pr
 	return {
 		updatedAt: Date.now(),
 		error: null,
-		query,
 		totalTokens: totals.totalTokens,
 		inputTokens: totals.inputTokens,
 		cachedTokens: totals.cachedTokens,
@@ -335,9 +321,7 @@ async function fetchUsageStats(session: BlConsoleSession, query: UsageQuery): Pr
 		callFailedCount: totals.callFailedCount,
 		callSuccessPercent: totals.callCount > 0 ? (totals.callSuccessCount / totals.callCount) * 100 : null,
 		avgCallDurationMs: totals.avgCallDurationMs,
-		buckets: buildTokenBuckets(parseModelMonitor(seriesJson), window.stepMs),
-		models: parseTokenPlanModels(modelsJson),
-		subscription: parseSubscription(subscriptionJson),
+		buckets: buildTokenBuckets(parseModelMonitor(seriesJson), week.stepMs),
 		toolHours: toolReading.hours,
 		toolTotal: toolReading.total,
 	};
@@ -347,14 +331,14 @@ async function fetchUsageStats(session: BlConsoleSession, query: UsageQuery): Pr
  * One usage-statistics sample. When the console gateway says the login is not logged in (its session token expires
  * daily), renew it through `bl` (its next call exchanges a fresh console token) and retry once.
  */
-async function sampleUsageStats(query: UsageQuery): Promise<UsageStatsSnapshot> {
+async function sampleUsageStats(): Promise<UsageStatsSnapshot> {
 	try {
 		try {
-			return await fetchUsageStats(readBlConsoleSession(), query);
+			return await fetchUsageStats(readBlConsoleSession());
 		} catch (error) {
 			if (!(error instanceof ConsoleSessionExpiredError)) throw error;
 			await withConsoleRenewal(sampleTokenPlanOnce);
-			return await fetchUsageStats(readBlConsoleSession(), query);
+			return await fetchUsageStats(readBlConsoleSession());
 		}
 	} catch (error) {
 		if (error instanceof ConsoleSessionExpiredError) {
@@ -404,33 +388,6 @@ async function sampleForever<T extends { readonly error: string | null; readonly
 	}
 }
 
-/**
- * The usage sampler's loop: like `sampleForever`, but reads the query writable at each turn and drops a result whose
- * query has changed meanwhile (the method that changed it samples for the new query itself).
- */
-async function sampleUsageForever(
-	ctx: Context,
-	write: Writable<UsageStatsSnapshot>,
-	query: Writable<UsageQuery>,
-): Promise<void> {
-	for (;;) {
-		const startedAt = Date.now();
-		const current = query.value;
-		try {
-			const next = await sampleUsageStats(current);
-			if (query.value === current) write.set(next);
-		} catch (error) {
-			if (ctx.abortSignal?.aborted === true) return;
-			if (query.value === current) write.set(withError(write.value, messageOf(error)));
-		}
-		try {
-			await sleep(Math.max(0, TOKEN_PLAN_INTERVAL_MS - (Date.now() - startedAt)), ctx);
-		} catch {
-			return;
-		}
-	}
-}
-
 export default defineFacet((host) => {
 	const localSampler = new LocalSampler();
 
@@ -441,32 +398,16 @@ export default defineFacet((host) => {
 			const disk = self.writable<DiskSnapshot>(EMPTY_DISK);
 			const tokenPlan = self.writable<TokenPlanSnapshot>(EMPTY_TOKEN_PLAN);
 			const usage = self.writable<UsageStatsSnapshot>(EMPTY_USAGE);
-			const usageQuery = self.writable<UsageQuery>(DEFAULT_USAGE_QUERY);
 			self.onLive((ctx) => sampleForever(ctx, LOCAL_INTERVAL_MS, local, () => localSampler.sample(ctx)));
 			self.onLive((ctx) => sampleForever(ctx, DISK_INTERVAL_MS, disk, sampleDisk));
 			self.onLive((ctx) => sampleForever(ctx, TOKEN_PLAN_INTERVAL_MS, tokenPlan, sampleTokenPlan));
-			self.onLive((ctx) => sampleUsageForever(ctx, usage, usageQuery));
+			self.onLive((ctx) => sampleForever(ctx, TOKEN_PLAN_INTERVAL_MS, usage, sampleUsageStats));
 
 			const storeUsageError = (error: unknown): void => {
 				usage.set(withError(usage.value, messageOf(error)));
 			};
-			const setUsageQuery = async (nextQuery: UsageQuery, ctx: Context): Promise<null> => {
-				const normalized = normalizeUsageQuery(nextQuery);
-				usageQuery.set(normalized);
-				usage.set({ ...usage.value, query: normalized });
-				try {
-					const next = await sampleUsageStats(normalized);
-					if (ctx.abortSignal?.aborted !== true) usage.set(next);
-				} catch (error) {
-					if (ctx.abortSignal?.aborted !== true) storeUsageError(error);
-				}
-				return null;
-			};
 			const refresh = async (_empty: Record<never, never>, ctx: Context): Promise<null> => {
-				const [planResult, usageResult] = await Promise.allSettled([
-					sampleTokenPlan(),
-					sampleUsageStats(usageQuery.value),
-				]);
+				const [planResult, usageResult] = await Promise.allSettled([sampleTokenPlan(), sampleUsageStats()]);
 				if (ctx.abortSignal?.aborted === true) return null;
 				if (planResult.status === "fulfilled") tokenPlan.set(planResult.value);
 				else tokenPlan.set(withError(tokenPlan.value, messageOf(planResult.reason)));
@@ -479,7 +420,6 @@ export default defineFacet((host) => {
 				disk: self.derive([disk], ([value]) => value),
 				tokenPlan: self.derive([tokenPlan], ([value]) => value),
 				usage: self.derive([usage], ([value]) => value),
-				setUsageQuery,
 				refresh,
 			};
 		},

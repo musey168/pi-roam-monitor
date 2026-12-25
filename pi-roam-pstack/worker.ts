@@ -9,12 +9,10 @@ import { pstack } from "./plugin.ts";
 const PSTACK = "~/.config/pi/skills/pstack-pi";
 
 export const ROUTER = [
-  "pstack (Pi)：碰到以下任意一种编程任务，先读并遵循 " + PSTACK + "/skills/poteto-mode/SKILL.md（它和随后的技能会带你读它的 Pi 适配说明），再动手：",
-  "- 改动涉及一个以上文件，或改了别的文件会调用的签名",
-  "- 涉及设计或架构取舍",
-  "- 原因不明的 bug，或性能问题",
-  "其他任务（单文件小改、提问、一行改动）直接做，并在真实产物上验证。",
-  "用户点名了具体 pstack 技能（tdd、architect、how、why、arena、interrogate、unslop 等）时，直接读 " + PSTACK + "/skills/<name>/SKILL.md 并遵循；其余技能用 @名字 调用。",
+  "pstack (Pi) — 重要：在改代码、写文件之前，必须先读并遵循 " + PSTACK + "/skills/poteto-mode/SKILL.md（它和随后的技能会带你读 Pi 适配说明 " + PSTACK + "/docs/harness/pi.md）。",
+  "以下开发任务必须走它：改动涉及两个及以上文件；改了别的文件会调用的签名；设计或架构取舍；原因不明的 bug；性能问题；需要新增或修改测试。",
+  "真正的单行小改、纯提问、只读查询可以直接做，并在真实产物上验证。",
+  "用户点名具体 pstack 技能（tdd、architect、how、why、arena、interrogate、unslop 等）时，直接读 " + PSTACK + "/skills/<name>/SKILL.md 并遵循；其余技能用 @名字 调用。",
   "用户指令（AGENTS.md、直接要求）优先于本段。",
 ].join("\n");
 

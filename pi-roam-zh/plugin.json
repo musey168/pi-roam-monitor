@@ -1,0 +1,7 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "musey.zh",
+  "title": "中文语言包",
+  "version": "0.1.0",
+  "description": "把已安装的社区插件（Automations、Task list 等）的页面文字翻成简体中文。"
+}

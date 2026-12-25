@@ -14,7 +14,8 @@
       "pi-roam-monitor",
       "pi-roam-intelligent-ui",
       "pi-roam-t3-thread",
-      "pi-roam-pstack"
+      "pi-roam-pstack",
+      "pi-roam-zh"
     ]
   },
   "scripts": {

@@ -1,0 +1,7 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "musey.tasks",
+  "title": "任务清单",
+  "version": "0.1.0",
+  "description": "会话里的协作任务清单：给 agent 的 task_list 工具、清爽的中文侧边面板，压缩上下文后自动带摘要。基于 powerpack.tasks（MIT）改写并汉化。"
+}

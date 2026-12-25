@@ -1,0 +1,32 @@
+{
+  "name": "pi-roam-tasks",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "musey",
+  "description": "会话协作任务清单插件（基于 powerpack.tasks，MIT，改写 UI 并汉化）。",
+  "exports": {
+    "./contract": "./contract.ts",
+    "./contract.web": "./contract.web.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/musey168/pi-roam-plugins.git",
+    "directory": "pi-roam-tasks"
+  },
+  "homepage": "https://github.com/musey168/pi-roam-plugins/tree/main/pi-roam-tasks",
+  "engines": {
+    "node": ">=26.15.1"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-roam": "^1.10.0"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-roam": "^1.10.0",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "check": "tsc --noEmit && pi-roam plugin check ."
+  }
+}

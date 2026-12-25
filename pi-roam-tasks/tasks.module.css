@@ -1,0 +1,299 @@
+/* The task list surface: a quiet, compact Chinese checklist for a session side pane and the full view. */
+
+.pane {
+	--paper: var(--semantic-color-background-canvas, Canvas);
+	--ink: var(--semantic-color-text-primary, CanvasText);
+	--quiet: var(--semantic-color-text-secondary, color-mix(in srgb, var(--ink) 62%, var(--paper)));
+	--line: color-mix(in srgb, var(--ink) 12%, transparent);
+	--wash: color-mix(in srgb, var(--ink) 6%, transparent);
+	--accent: var(--semantic-color-text-link, light-dark(#0b7285, #59d6c0));
+	--warn: light-dark(#a85b00, #f0b45a);
+	--danger: light-dark(#c02b2b, #ff7b72);
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-inline-size: 0;
+	color: var(--ink);
+	font: inherit;
+	font-size: 0.9rem;
+	line-height: 1.45;
+}
+
+.pane *,
+.pane *::before,
+.pane *::after {
+	box-sizing: border-box;
+}
+
+.pane button,
+.pane input {
+	font: inherit;
+	color: inherit;
+	margin: 0;
+	cursor: pointer;
+}
+
+.pane button {
+	border: 0;
+	background: transparent;
+	border-radius: 7px;
+}
+
+.pane button:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+.pane :focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-block-size: 24px;
+}
+
+.spacer {
+	flex: 1;
+}
+
+.count {
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: var(--wash);
+	color: var(--quiet);
+	font-size: 0.78rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.link {
+	padding: 3px 7px;
+	color: var(--quiet);
+	font-size: 0.8rem;
+	white-space: nowrap;
+}
+
+@media (hover: hover) {
+	.link:enabled:hover,
+	.remove:hover,
+	.prio:hover,
+	.status:hover {
+		background: var(--wash);
+	}
+}
+
+.addRow {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+}
+
+.input {
+	flex: 1;
+	min-inline-size: 0;
+	padding: 6px 10px;
+	border: 1px solid var(--line);
+	border-radius: 9px;
+	background: transparent;
+	outline: none;
+}
+
+.input::placeholder {
+	color: var(--quiet);
+}
+
+.input:focus {
+	border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+
+.addBtn {
+	flex: none;
+	padding: 6px 12px;
+	border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent) !important;
+	background: color-mix(in srgb, var(--accent) 10%, transparent) !important;
+	color: var(--accent) !important;
+	font-weight: 600;
+	border-radius: 9px;
+	white-space: nowrap;
+}
+
+.addBtn:enabled:hover {
+	background: color-mix(in srgb, var(--accent) 18%, transparent) !important;
+}
+
+.list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.item {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 7px 4px;
+	border-bottom: 1px solid var(--line);
+	min-inline-size: 0;
+}
+
+.item:last-child {
+	border-bottom: 0;
+}
+
+.status {
+	flex: none;
+	display: grid;
+	place-items: center;
+	inline-size: 24px;
+	block-size: 24px;
+	margin-block-start: 0;
+	padding: 0;
+	color: var(--quiet);
+}
+
+.status.pending {
+	color: var(--quiet);
+}
+
+.status.in_progress {
+	color: var(--accent);
+}
+
+.status.completed {
+	color: var(--accent);
+}
+
+.status.blocked {
+	color: var(--warn);
+}
+
+.status.cancelled {
+	color: var(--quiet);
+}
+
+.body {
+	flex: 1;
+	min-inline-size: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding-block-start: 2px;
+}
+
+.content {
+	overflow-wrap: anywhere;
+}
+
+.doneText {
+	color: var(--quiet);
+	text-decoration: line-through;
+	text-decoration-color: color-mix(in srgb, var(--quiet) 65%, transparent);
+}
+
+.note {
+	margin: 0;
+	color: var(--quiet);
+	font-size: 0.8rem;
+	white-space: pre-line;
+}
+
+.blockedTag {
+	flex: none;
+	margin-block-start: 2px;
+	padding: 1px 7px;
+	border-radius: 999px;
+	color: var(--warn);
+	background: color-mix(in srgb, var(--warn) 12%, transparent);
+	font-size: 0.74rem;
+	white-space: nowrap;
+}
+
+.tools {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	opacity: 0.75;
+}
+
+.item:hover .tools,
+.item:focus-within .tools {
+	opacity: 1;
+}
+
+.prio {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 6px;
+	color: var(--quiet);
+	font-size: 0.75rem;
+	white-space: nowrap;
+}
+
+.prioDot {
+	inline-size: 7px;
+	block-size: 7px;
+	border-radius: 50%;
+	background: var(--quiet);
+}
+
+.prio_high .prioDot {
+	background: var(--danger);
+}
+
+.prio_medium .prioDot {
+	background: var(--warn);
+}
+
+.prio_low .prioDot {
+	background: var(--quiet);
+	opacity: 0.65;
+}
+
+.remove {
+	display: grid;
+	place-items: center;
+	inline-size: 24px;
+	block-size: 24px;
+	padding: 0;
+	color: var(--quiet);
+}
+
+.parenthetical,
+.error {
+	margin: 0;
+	color: var(--danger);
+	font-size: 0.8rem;
+}
+
+.empty {
+	margin: 0;
+	padding: 14px 8px;
+	color: var(--quiet);
+	font-size: 0.85rem;
+	text-align: center;
+}
+
+.pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border: 1px solid var(--line) !important;
+	border-radius: 999px;
+	background: var(--wash) !important;
+	color: var(--quiet);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.pill:hover {
+	color: var(--ink);
+}

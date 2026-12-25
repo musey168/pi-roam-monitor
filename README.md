@@ -1,6 +1,6 @@
 # pi-roam-plugins
 
-musey 的 Pi Roam 插件合集：五个独立插件，安装一次、按需启用/停用。
+musey 的 Pi Roam 插件合集：六个独立插件，安装一次、按需启用/停用。
 
 ![Intelligent UI 交互卡片（左）与监控面板（右）](screenshots/intelligent-ui-demo.png)
 
@@ -14,7 +14,8 @@ musey 的 Pi Roam 插件合集：五个独立插件，安装一次、按需启�
 | [pi-roam-intelligent-ui](./pi-roam-intelligent-ui/) | `xingkaixin.intelligent-ui` | Intelligent UI | 对话内可交互的图表、计算器、对比表、勾选清单 |
 | [pi-roam-t3-thread](./pi-roam-t3-thread/) | `xingkaixin.t3-thread` | T3 Thread | 侧栏「会话 / 项目」切换：跨项目会话收件箱 |
 | [pi-roam-pstack](./pi-roam-pstack/) | `musey.pstack` | pstack 路由 | 常驻提示段：非平凡编程任务先读并遵循 pstack 的 `poteto-mode` 技能（替代 Cursor Custom Mode） |
-| [pi-roam-zh](./pi-roam-zh/) | `musey.zh` | 中文语言包 | 已装社区插件（Automations、Task list 等）的界面简体中文翻译 |
+| [pi-roam-zh](./pi-roam-zh/) | `musey.zh` | 中文语言包 | 已装社区插件（Automations 等）的界面简体中文翻译 |
+| [pi-roam-tasks](./pi-roam-tasks/) | `musey.tasks` | 任务清单 | 会话协作任务清单：`task_list` 工具 + 清爽中文侧边面板（基于 powerpack.tasks 改写） |
 
 ## 环境要求
 
@@ -61,9 +62,14 @@ npm install --ignore-scripts
 - 侧栏顶部切换 **会话 / 项目**：「会话」跨项目汇总进行中、稍后处理、已处理、已归档的会话；支持打盹/唤醒、标记完成、归档与恢复，以及会话关联的 GitHub PR 链接。
 - 启用后自动生效。详见 [插件 README](./pi-roam-t3-thread/README.md)。
 
+### 任务清单（`musey.tasks`）
+
+- 给 agent 的 `task_list` 工具（直接读/替换本会话清单，压缩后仍带摘要），以及中文侧边面板：顶部计数、「隐藏已完成 / 清空」、一行添加，条目用圆点切换状态、小点切换优先级、× 删除。
+- 基于 [powerpack.tasks](https://github.com/shariqriazz/pi-roam-power-pack/tree/main/plugins/tasks)（MIT）改写。启用本插件时请关掉 `powerpack.tasks`，两者不要同时开。详见 [插件 README](./pi-roam-tasks/README.md)。
+
 ### 中文语言包（`musey.zh`）
 
-- 把已装社区插件里人看到的界面文字翻成简体中文：`superdao.automations`（自动化）、`powerpack.tasks`（任务清单），以及插件页上社区插件的标题和描述。
+- 把已装社区插件里人看到的界面文字翻成简体中文：`superdao.automations`（自动化），以及插件页上社区插件的标题和描述。
 - 只翻页面文字；提示词、工具说明、日志保持英文。启用后自动生效，界面语言选「简体中文」或跟随浏览器。详见 [插件 README](./pi-roam-zh/README.md)。
 
 ### pstack 路由（`musey.pstack`）
@@ -82,7 +88,8 @@ pi-roam-plugins/
 ├── pi-roam-intelligent-ui/ Intelligent UI 插件
 ├── pi-roam-t3-thread/      T3 Thread 插件
 ├── pi-roam-pstack/         pstack 路由插件
-└── pi-roam-zh/             中文语言包插件
+├── pi-roam-zh/             中文语言包插件
+└── pi-roam-tasks/          任务清单插件（改写自 powerpack.tasks）
 ```
 
 ## 开发与测试
@@ -104,6 +111,7 @@ cd ../pi-roam-t3-thread && npm run check && npm test
 ## 来源
 
 - 监控插件、pstack 路由插件、中文语言包：本仓库原创。
+- 任务清单：基于 [shariqriazz/pi-roam-power-pack](https://github.com/shariqriazz/pi-roam-power-pack) 的 `tasks` 插件（MIT，版权归原作者 Shariq Riaz）改写 UI 并汉化，插件名为 `musey.tasks`。
 - Intelligent UI、T3 Thread：复用自 [xingkaixin/pi-roam-plugins](https://github.com/xingkaixin/pi-roam-plugins)（MIT，版权归原作者 xingkaixin）。本仓库不含原仓库的 Theme & Fonts（GitHub Light / GitHub Dark 配色）与 IME Fix。插件名保留 `xingkaixin.*`，请勿同时从两个仓库安装同名插件。
 
 ## License

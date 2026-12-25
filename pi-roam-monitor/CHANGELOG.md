@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Added
+
+- 阿里云 Token Plan 用量统计块：近 7 天总 Token 数、缓存命中率（缓存/总输入 token）、每日堆叠柱图（缓存输入 / 未缓存输入 / 输出），以及最近 5 小时工具用量（总次数 + 按小时堆叠柱图，代码解释器、图搜图、文搜图、网页抓取、网页搜索）。数据取自控制台「用量详情」用的 console gateway 接口（`getModelStatistic`、`getModelMonitorDataWithOss`），复用 `bl` 的登录；会话过期时通过 `bl` 自动续期并重试，失败仍保留上次值并标「数据过期」（`usage.ts`、`server.ts`、`monitor-pane.tsx`）。
+
 ### Fixed
 
 - 阿里云控制台会话过期时自动续期：阿里云的 Console 会话约 24 小时到期，`bl usage token-plan` 第一次遇到会报「Console session is not logged in or has expired.」，下一次调用才会用 OAuth 会话续上（`bl` 自己的提示就是重新执行命令）。现在采样遇到这个错误会立刻重试一次，不再让面板挂着「数据过期」等下一个 5 分钟周期；两次都失败才报错并说明自动续期失败（`proc.ts` 的 `isExpiredConsoleSession`、`withConsoleRenewal`，`server.ts` 的 `sampleTokenPlan`）。

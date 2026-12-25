@@ -75,6 +75,7 @@ describe("overallHealth", () => {
 		localHealth: "ok" as const,
 		localError: null,
 		tokenPlanError: null,
+		usageError: null as string | null,
 		tokenPlanPercent: 10,
 	};
 
@@ -86,9 +87,10 @@ describe("overallHealth", () => {
 		assert.equal(overallHealth({ ...clean, tokenPlanPercent: 86 }), "warn");
 	});
 
-	it("lifts to a warning when either source carries an error", () => {
+	it("lifts to a warning when any source carries an error", () => {
 		assert.equal(overallHealth({ ...clean, localError: "磁盘：失败" }), "warn");
 		assert.equal(overallHealth({ ...clean, tokenPlanError: "bl 失败" }), "warn");
+		assert.equal(overallHealth({ ...clean, usageError: "阿里云控制台超时" }), "warn");
 		// An error never lowers a critical reading.
 		assert.equal(overallHealth({ ...clean, localHealth: "critical", tokenPlanError: "失败" }), "critical");
 	});

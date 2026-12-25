@@ -54,6 +54,57 @@ export const TokenPlanSnapshot = obj({
 /** See `TokenPlanSnapshot`. */
 export type TokenPlanSnapshot = Static<typeof TokenPlanSnapshot>;
 
+/** The tool kinds Aliyun's token-plan usage reports, in the console's order. */
+export const TOOL_CODES = [
+	"code_interpreter_count",
+	"i2i_search_count",
+	"t2i_search_count",
+	"web_extractor_count",
+	"web_search_count",
+] as const;
+/** One of `TOOL_CODES`. */
+export type ToolCode = (typeof TOOL_CODES)[number];
+
+/** One local day's Token Plan model usage, split as the console's bar chart stacks it. */
+export const TokenUsageDay = obj({
+	date: str(),
+	cachedTokens: num(),
+	uncachedTokens: num(),
+	outputTokens: num(),
+	totalTokens: num(),
+});
+/** See `TokenUsageDay`. */
+export type TokenUsageDay = Static<typeof TokenUsageDay>;
+
+/** One tool kind's calls in one hour. */
+export const ToolUsageCount = obj({ tool: str(), count: num() });
+/** See `ToolUsageCount`. */
+export type ToolUsageCount = Static<typeof ToolUsageCount>;
+
+/** One hour's tool calls, by kind. */
+export const ToolUsageHour = obj({ hour: str(), total: num(), counts: arr(ToolUsageCount) });
+/** See `ToolUsageHour`. */
+export type ToolUsageHour = Static<typeof ToolUsageHour>;
+
+/**
+ * Aliyun Token Plan's usage statistics for the pane: model usage over the last 7 days (totals, cache hits, daily
+ * buckets) and tool calls over the last 5 hours, from the console gateway with the login `bl` keeps.
+ */
+export const UsageStatsSnapshot = obj({
+	updatedAt: int(),
+	error: nullable(str()),
+	totalTokens: num(),
+	inputTokens: num(),
+	cachedTokens: num(),
+	outputTokens: num(),
+	cacheHitPercent: nullable(num()),
+	days: arr(TokenUsageDay),
+	toolHours: arr(ToolUsageHour),
+	toolTotal: num(),
+});
+/** See `UsageStatsSnapshot`. */
+export type UsageStatsSnapshot = Static<typeof UsageStatsSnapshot>;
+
 /**
  * The monitor's live object: the two snapshots, each sampler writing its own and keeping its last good value on a
  * failure.
@@ -63,5 +114,5 @@ export const Monitor = monitorPlugin.remote("monitor", {
 	params: {},
 	hostAddress: () => Server(),
 	admission: obj({}),
-	state: { local: LocalSnapshot, tokenPlan: TokenPlanSnapshot },
+	state: { local: LocalSnapshot, tokenPlan: TokenPlanSnapshot, usage: UsageStatsSnapshot },
 });

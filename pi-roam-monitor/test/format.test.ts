@@ -4,11 +4,14 @@ import { describe, it } from "node:test";
 import {
 	formatBytes,
 	formatClock,
+	formatDayLabel,
 	formatDuration,
 	formatMilliwatts,
 	formatPercent,
 	formatRate,
 	formatReset,
+	formatTokens,
+	formatWholePercent,
 } from "../format.ts";
 
 describe("formatBytes and formatRate", () => {
@@ -52,5 +55,20 @@ describe("numbers", () => {
 
 	it("formats milliwatts", () => {
 		assert.equal(formatMilliwatts(1499.5), "1500 mW");
+	});
+
+	it("formats token counts as the console does", () => {
+		assert.equal(formatTokens(4_684_042_000), "4684.04M");
+		assert.equal(formatTokens(12_345), "12.3K");
+		assert.equal(formatTokens(850), "850");
+		assert.equal(formatTokens(0), "0");
+		assert.equal(formatTokens(Number.NaN), "0");
+	});
+
+	it("formats whole percentages and day labels", () => {
+		assert.equal(formatWholePercent(97.7), "98%");
+		assert.equal(formatWholePercent(Number.NaN), "—");
+		assert.equal(formatDayLabel("2026-12-22"), "12/22");
+		assert.equal(formatDayLabel("weird"), "weird");
 	});
 });

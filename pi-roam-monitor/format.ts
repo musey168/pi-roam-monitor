@@ -56,6 +56,27 @@ export function formatPercent(value: number): string {
 	return `${value.toFixed(1)}%`;
 }
 
+/** A whole percentage: "98%". */
+export function formatWholePercent(value: number): string {
+	if (!Number.isFinite(value)) return "—";
+	return `${Math.round(value)}%`;
+}
+
+/** A token count as the Aliyun console writes big ones: "4684.04M", "12.3K", "850". */
+export function formatTokens(value: number): string {
+	if (!Number.isFinite(value) || value <= 0) return "0";
+	if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
+	if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+	return `${Math.round(value)}`;
+}
+
+/** A local calendar day "2026-12-22" as "12/22"; anything else as it came. */
+export function formatDayLabel(date: string): string {
+	const parts = date.split("-");
+	if (parts.length !== 3) return date;
+	return `${Number(parts[1])}/${Number(parts[2])}`;
+}
+
 /** A wattage from milliwatts: "1280 mW". */
 export function formatMilliwatts(mw: number): string {
 	return `${Math.round(mw)} mW`;

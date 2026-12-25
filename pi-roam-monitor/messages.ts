@@ -49,6 +49,24 @@ const zh = {
 	quotaData: "配额数据",
 	quotaYes: "有",
 	quotaNo: "无",
+
+	usageTitle: "阿里云 Token Plan 用量",
+	usageShort: "用量",
+	totalTokens: "总 Token 数 · 近 7 天",
+	cacheHitRate: "缓存命中率",
+	cacheHitDetail: (cached: string, input: string) => `缓存/总输入 token：${cached} / ${input}`,
+	dailyUsage: "每日用量",
+	cachedLegend: "缓存输入",
+	uncachedLegend: "未缓存输入",
+	outputLegend: "输出",
+	usageEmpty: "暂无用量数据",
+	toolUsageTitle: "工具用量 · 近 5 小时",
+	toolTotal: (count: string) => `${count} 次`,
+	toolCodeInterpreter: "代码解释器",
+	toolImageSearch: "图搜图",
+	toolTextSearch: "文搜图",
+	toolWebExtractor: "网页抓取",
+	toolWebSearch: "网页搜索",
 };
 
 export const messages = monitorPlugin.messages({ "zh-Hans": zh, en: zh });

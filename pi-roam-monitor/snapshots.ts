@@ -1,5 +1,5 @@
 // The snapshots before a sampler has ever succeeded: placeholders the page shows as "正在采集…".
-import type { LocalSnapshot, TokenPlanSnapshot } from "./contract.ts";
+import type { LocalSnapshot, TokenPlanSnapshot, UsageStatsSnapshot } from "./contract.ts";
 
 /** No local sample yet. */
 export const EMPTY_LOCAL: LocalSnapshot = {
@@ -33,4 +33,18 @@ export const EMPTY_TOKEN_PLAN: TokenPlanSnapshot = {
 	percent: null,
 	resetAt: null,
 	hasQuotaData: null,
+};
+
+/** No usage statistics yet. */
+export const EMPTY_USAGE: UsageStatsSnapshot = {
+	updatedAt: 0,
+	error: null,
+	totalTokens: 0,
+	inputTokens: 0,
+	cachedTokens: 0,
+	outputTokens: 0,
+	cacheHitPercent: null,
+	days: [],
+	toolHours: [],
+	toolTotal: 0,
 };

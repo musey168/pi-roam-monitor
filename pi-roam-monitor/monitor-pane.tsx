@@ -12,16 +12,19 @@ import {
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
-import type { HealthLevel, LocalSnapshot, TokenPlanSnapshot } from "./contract.ts";
-import { Monitor } from "./contract.ts";
+import type { HealthLevel, LocalSnapshot, TokenPlanSnapshot, ToolCode, UsageStatsSnapshot } from "./contract.ts";
+import { Monitor, TOOL_CODES } from "./contract.ts";
 import {
 	formatBytes,
 	formatClock,
+	formatDayLabel,
 	formatDuration,
 	formatMilliwatts,
 	formatPercent,
 	formatRate,
 	formatReset,
+	formatTokens,
+	formatWholePercent,
 } from "./format.ts";
 import {
 	DISK_CRITICAL,
@@ -35,8 +38,8 @@ import {
 import { messages } from "./messages.ts";
 import styles from "./monitor.module.css";
 
-/** What the pane reads of `Monitor`: both snapshots. */
-const READ = ["local", "tokenPlan"] as const;
+/** What the pane reads of `Monitor`: its three snapshots. */
+const READ = ["local", "tokenPlan", "usage"] as const;
 
 /** The monitor pane: this Mac and the Aliyun Token Plan, or why they cannot be held yet. */
 export function MonitorPaneView() {
@@ -50,31 +53,42 @@ export function MonitorPaneView() {
 		case "failed":
 			return <ErrorLine text={hold.error} />;
 		case "ready": {
-			const { local, tokenPlan } = hold.held.data;
+			const { local, tokenPlan, usage } = hold.held.data;
 			return (
 				<div className={styles.pane} data-monitor-pane="">
-					<HealthBar local={local} tokenPlan={tokenPlan} />
+					<HealthBar local={local} tokenPlan={tokenPlan} usage={usage} />
 					<LocalBlock local={local} />
 					<TokenPlanBlock plan={tokenPlan} />
+					<UsageStatsBlock usage={usage} />
 				</div>
 			);
 		}
 	}
 }
 
-/** The top bar: the worst level of the two sources, with when each was last sampled. */
-function HealthBar({ local, tokenPlan }: { readonly local: LocalSnapshot; readonly tokenPlan: TokenPlanSnapshot }) {
+/** The top bar: the worst level of the sources, with when each was last sampled. */
+function HealthBar({
+	local,
+	tokenPlan,
+	usage,
+}: {
+	readonly local: LocalSnapshot;
+	readonly tokenPlan: TokenPlanSnapshot;
+	readonly usage: UsageStatsSnapshot;
+}) {
 	const { t } = useMessages(messages);
 	const level = overallHealth({
 		localHealth: local.health,
 		localError: local.error,
 		tokenPlanError: tokenPlan.error,
+		usageError: usage.error,
 		tokenPlanPercent: tokenPlan.percent,
 	});
 	const times: string[] = [];
 	if (local.updatedAt > 0) times.push(t("time", t("localTitle"), formatClock(local.updatedAt)));
 	if (tokenPlan.updatedAt > 0) times.push(t("time", t("tokenPlanShort"), formatClock(tokenPlan.updatedAt)));
-	const waiting = local.updatedAt === 0 && tokenPlan.updatedAt === 0;
+	if (usage.updatedAt > 0) times.push(t("time", t("usageShort"), formatClock(usage.updatedAt)));
+	const waiting = local.updatedAt === 0 && tokenPlan.updatedAt === 0 && usage.updatedAt === 0;
 	return (
 		<header className={`${styles.healthBar} ${healthTone(level)}`} data-overall-health={level}>
 			<span className={styles.healthHead}>
@@ -347,6 +361,203 @@ function TokenPlanBlock({ plan }: { readonly plan: TokenPlanSnapshot }) {
 			)}
 		</Block>
 	);
+}
+
+function UsageStatsBlock({ usage }: { readonly usage: UsageStatsSnapshot }) {
+	const { t } = useMessages(messages);
+	const waiting = usage.updatedAt === 0 && usage.error === null;
+	return (
+		<Block icon={<CloudIcon />} section="usageStats" title={t("usageTitle")} updatedAt={usage.updatedAt}>
+			<StaleNote error={usage.error} updatedAt={usage.updatedAt} />
+			{waiting ? (
+				<p className={styles.faded}>{t("sampling")}</p>
+			) : (
+				<>
+					<div className={styles.usageTotals} data-usage-totals="">
+						<div className={styles.usageMetric}>
+							<span className={styles.usageMetricValue}>{formatTokens(usage.totalTokens)}</span>
+							<span className={styles.usageMetricLabel}>{t("totalTokens")}</span>
+						</div>
+						<div className={styles.usageMetric}>
+							<span className={styles.usageMetricValue}>
+								{usage.cacheHitPercent === null ? t("dash") : formatWholePercent(usage.cacheHitPercent)}
+							</span>
+							<span className={styles.usageMetricLabel}>{t("cacheHitRate")}</span>
+							{usage.inputTokens > 0 ? (
+								<span className={styles.usageMetricSub}>
+									{t("cacheHitDetail", formatTokens(usage.cachedTokens), formatTokens(usage.inputTokens))}
+								</span>
+							) : null}
+						</div>
+					</div>
+					<TokenUsageBars days={usage.days} />
+					<ToolUsageBars hours={usage.toolHours} total={usage.toolTotal} />
+				</>
+			)}
+		</Block>
+	);
+}
+
+/** The last 7 days of tokens as stacked bars: cached input at the bottom, then uncached input, then output. */
+function TokenUsageBars({ days }: { readonly days: UsageStatsSnapshot["days"] }) {
+	const { t } = useMessages(messages);
+	if (days.length === 0) {
+		return (
+			<div className={styles.usageChart} data-usage-days="">
+				<span className={styles.subhead}>{t("dailyUsage")}</span>
+				<p className={styles.faded}>{t("usageEmpty")}</p>
+			</div>
+		);
+	}
+	const max = days.reduce((highest, day) => Math.max(highest, day.totalTokens), 0);
+	const height = (value: number): string => (max > 0 ? `${(value / max) * 100}%` : "0%");
+	return (
+		<div className={styles.usageChart} data-usage-days="">
+			<div className={styles.trendHead}>
+				<span className={styles.subhead}>{t("dailyUsage")}</span>
+				<span className={styles.legend}>
+					<span>
+						<i className={`${styles.usageSwatch} ${styles.segCached}`} />
+						{t("cachedLegend")}
+					</span>
+					<span>
+						<i className={`${styles.usageSwatch} ${styles.segUncached}`} />
+						{t("uncachedLegend")}
+					</span>
+					<span>
+						<i className={`${styles.usageSwatch} ${styles.segOutput}`} />
+						{t("outputLegend")}
+					</span>
+				</span>
+			</div>
+			<div aria-label={t("dailyUsage")} className={styles.usageBars} role="img">
+				{days.map((day) => (
+					<div
+						className={styles.usageBarCol}
+						data-usage-day={day.date}
+						key={day.date}
+						title={`${formatDayLabel(day.date)} · ${formatTokens(day.totalTokens)}（${t("cachedLegend")} ${formatTokens(day.cachedTokens)} · ${t("uncachedLegend")} ${formatTokens(day.uncachedTokens)} · ${t("outputLegend")} ${formatTokens(day.outputTokens)}）`}
+					>
+						<div className={styles.usageStack}>
+							{day.cachedTokens > 0 ? (
+								<span
+									className={`${styles.usageSeg} ${styles.segCached}`}
+									style={{ height: height(day.cachedTokens) }}
+								/>
+							) : null}
+							{day.uncachedTokens > 0 ? (
+								<span
+									className={`${styles.usageSeg} ${styles.segUncached}`}
+									style={{ height: height(day.uncachedTokens) }}
+								/>
+							) : null}
+							{day.outputTokens > 0 ? (
+								<span
+									className={`${styles.usageSeg} ${styles.segOutput}`}
+									style={{ height: height(day.outputTokens) }}
+								/>
+							) : null}
+						</div>
+						<span className={styles.usageBarLabel}>{formatDayLabel(day.date)}</span>
+					</div>
+				))}
+			</div>
+		</div>
+	);
+}
+
+/** The last 5 hours of tool calls: a stacked bar per hour and each kind's share in the legend. */
+function ToolUsageBars({ hours, total }: { readonly hours: UsageStatsSnapshot["toolHours"]; readonly total: number }) {
+	const { t } = useMessages(messages);
+	const max = hours.reduce((highest, hour) => Math.max(highest, hour.total), 0);
+	const height = (value: number): string => (max > 0 ? `${(value / max) * 100}%` : "0%");
+	return (
+		<div className={styles.usageChart} data-usage-tools="">
+			<div className={styles.trendHead}>
+				<span className={styles.subhead}>{t("toolUsageTitle")}</span>
+				<span className={styles.usageTotal}>{t("toolTotal", `${total}`)}</span>
+			</div>
+			{hours.length === 0 ? (
+				<p className={styles.faded}>{t("usageEmpty")}</p>
+			) : (
+				<>
+					<div aria-label={t("toolUsageTitle")} className={styles.usageBars} role="img">
+						{hours.map((hour) => (
+							<div
+								className={styles.usageBarCol}
+								data-usage-hour={hour.hour}
+								key={hour.hour}
+								title={`${hour.hour} · ${t("toolTotal", `${hour.total}`)}`}
+							>
+								<div className={styles.usageStack}>
+									{hour.counts.map((entry) =>
+										entry.count > 0 ? (
+											<span
+												className={`${styles.usageSeg} ${toolTone(entry.tool)}`}
+												key={entry.tool}
+												style={{ height: height(entry.count) }}
+												title={`${toolLabel(t, entry.tool)} ${entry.count}`}
+											/>
+										) : null,
+									)}
+								</div>
+								<span className={styles.usageBarLabel}>{hour.hour}</span>
+							</div>
+						))}
+					</div>
+					<div className={styles.legend}>
+						{TOOL_CODES.map((tool) => (
+							<span key={tool}>
+								<i className={`${styles.usageSwatch} ${toolTone(tool)}`} />
+								{toolLabel(t, tool)}
+							</span>
+						))}
+					</div>
+				</>
+			)}
+		</div>
+	);
+}
+
+function toolLabel(t: (key: ToolMessageKey) => string, tool: string): string {
+	switch (tool as ToolCode) {
+		case "code_interpreter_count":
+			return t("toolCodeInterpreter");
+		case "i2i_search_count":
+			return t("toolImageSearch");
+		case "t2i_search_count":
+			return t("toolTextSearch");
+		case "web_extractor_count":
+			return t("toolWebExtractor");
+		case "web_search_count":
+			return t("toolWebSearch");
+		default:
+			return tool;
+	}
+}
+
+type ToolMessageKey =
+	| "toolCodeInterpreter"
+	| "toolImageSearch"
+	| "toolTextSearch"
+	| "toolWebExtractor"
+	| "toolWebSearch";
+
+function toolTone(tool: string): string {
+	switch (tool as ToolCode) {
+		case "code_interpreter_count":
+			return styles.segTool0;
+		case "i2i_search_count":
+			return styles.segTool1;
+		case "t2i_search_count":
+			return styles.segTool2;
+		case "web_extractor_count":
+			return styles.segTool3;
+		case "web_search_count":
+			return styles.segTool4;
+		default:
+			return styles.segTool0;
+	}
 }
 
 function healthWord(level: HealthLevel): "healthOk" | "healthWarn" | "healthCritical" {

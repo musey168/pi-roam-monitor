@@ -358,6 +358,137 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
+.usageTotals {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.usageMetric {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 0;
+}
+
+.usageMetricValue {
+	font: var(--semantic-typography-heading-app-1);
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.usageMetricLabel {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.usageMetricSub {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	overflow-wrap: anywhere;
+}
+
+.usageTotal {
+	font: var(--semantic-typography-ui-secondary);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.usageChart {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.usageChart .legend {
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-xx-small) var(--semantic-dimension-space-gap-small);
+}
+
+.usageBars {
+	display: flex;
+	align-items: stretch;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	block-size: 78px;
+	min-inline-size: 0;
+}
+
+.usageBarCol {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 4px;
+	block-size: 100%;
+	min-inline-size: 0;
+}
+
+.usageStack {
+	display: flex;
+	flex-direction: column-reverse;
+	inline-size: 100%;
+	max-inline-size: 28px;
+	block-size: 58px;
+	overflow: hidden;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.usageSeg {
+	display: block;
+	inline-size: 100%;
+	min-block-size: 1px;
+}
+
+.usageBarLabel {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.usageSwatch {
+	display: inline-block;
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: 2px;
+}
+
+.segCached {
+	background: var(--semantic-color-text-information);
+}
+
+.segUncached {
+	background: var(--semantic-color-text-warning);
+}
+
+.segOutput {
+	background: var(--semantic-color-text-positive);
+}
+
+.segTool0 {
+	background: var(--semantic-color-text-positive);
+}
+
+.segTool1 {
+	background: var(--semantic-color-text-negative);
+}
+
+.segTool2 {
+	background: var(--semantic-color-text-primary);
+}
+
+.segTool3 {
+	background: var(--semantic-color-text-information);
+}
+
+.segTool4 {
+	background: var(--semantic-color-text-warning);
+}
+
 /* A sidebar dragged wider: measurements and disks spread into two columns. */
 @container (width >= 34rem) {
 	.facts {

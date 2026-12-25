@@ -48,17 +48,18 @@ export function tokenPlanHealth(percent: number | null): HealthLevel {
 }
 
 /**
- * The pane's top bar: the worst of the machine's level and the Token Plan's; either source carrying an error lifts it
- * to at least a warning (its old values are shown marked stale).
+ * The pane's top bar: the worst of the machine's level and the Token Plan's; any source carrying an error lifts it to
+ * at least a warning (its old values are shown marked stale).
  */
 export function overallHealth(input: {
 	readonly localHealth: HealthLevel;
 	readonly localError: string | null;
 	readonly tokenPlanError: string | null;
+	readonly usageError: string | null;
 	readonly tokenPlanPercent: number | null;
 }): HealthLevel {
 	let level = worst(input.localHealth, tokenPlanHealth(input.tokenPlanPercent));
-	if (input.localError !== null || input.tokenPlanError !== null) {
+	if (input.localError !== null || input.tokenPlanError !== null || input.usageError !== null) {
 		level = worst(level, "warn");
 	}
 	return level;

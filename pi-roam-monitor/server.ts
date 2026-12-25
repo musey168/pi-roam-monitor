@@ -23,7 +23,7 @@ import { withError } from "./health.ts";
 import { LocalSampler } from "./local-collector.ts";
 import { messages } from "./messages.ts";
 import { parseTokenPlan } from "./parsers.ts";
-import { run } from "./proc.ts";
+import { isExpiredConsoleSession, run, withConsoleRenewal } from "./proc.ts";
 import { EMPTY_LOCAL, EMPTY_TOKEN_PLAN } from "./snapshots.ts";
 
 /** How often each source is sampled while the monitor is held. */
@@ -72,7 +72,7 @@ function blCommand(): Command {
 }
 
 /** One Token Plan reading from `bl`; a reply without JSON is an error, not "no quota data". */
-async function sampleTokenPlan(): Promise<TokenPlanSnapshot> {
+async function sampleTokenPlanOnce(): Promise<TokenPlanSnapshot> {
 	const command = blCommand();
 	const output = await run(command.file, command.args, { timeoutMs: BL_TIMEOUT_MS, env: command.env });
 	const reading = parseTokenPlan(output);
@@ -88,6 +88,22 @@ async function sampleTokenPlan(): Promise<TokenPlanSnapshot> {
 
 function messageOf(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * One Token Plan reading. Aliyun's Console session token lasts a day; the first `bl` call after it expired fails
+ * with "Console session is not logged in or has expired." and `bl` renews it from the OAuth session on its next
+ * call (its hint: run the command again). So retry once right away rather than waiting a whole poll interval and
+ * leaving the pane marked stale for five minutes every day.
+ */
+async function sampleTokenPlan(): Promise<TokenPlanSnapshot> {
+	try {
+		return await withConsoleRenewal(sampleTokenPlanOnce);
+	} catch (error) {
+		const message = messageOf(error);
+		if (!isExpiredConsoleSession(message)) throw error;
+		throw new Error(`阿里云控制台会话已过期，自动续期失败：${message}`);
+	}
 }
 
 /**

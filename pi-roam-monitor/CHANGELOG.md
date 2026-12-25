@@ -2,6 +2,7 @@
 
 ### Fixed
 
+- 阿里云控制台会话过期时自动续期：阿里云的 Console 会话约 24 小时到期，`bl usage token-plan` 第一次遇到会报「Console session is not logged in or has expired.」，下一次调用才会用 OAuth 会话续上（`bl` 自己的提示就是重新执行命令）。现在采样遇到这个错误会立刻重试一次，不再让面板挂着「数据过期」等下一个 5 分钟周期；两次都失败才报错并说明自动续期失败（`proc.ts` 的 `isExpiredConsoleSession`、`withConsoleRenewal`，`server.ts` 的 `sampleTokenPlan`）。
 - Token Plan 采样失败时，面板显示 `bl` 真正的错误（如 Console 登录过期，并附 `bl auth login --oauth` 提示），不再把 Node 的 `[UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental` 警告当成错误信息（`proc.ts` 的 `stderrDetail`）。
 
 ### Changed

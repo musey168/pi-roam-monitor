@@ -14,6 +14,28 @@ function isNodeWarning(line: string): boolean {
 	return /^\(node:\d+\)\s/.test(line) || line.startsWith("(Use `node ");
 }
 
+/**
+ * Whether a failed `bl` call failed because Aliyun's Console session expired. `bl` renews it from the OAuth session
+ * on the next call (its own hint: run the command again), so the caller can retry once instead of reporting stale.
+ */
+export function isExpiredConsoleSession(message: string): boolean {
+	return /Console session is not logged in or has expired/i.test(message);
+}
+
+/**
+ * Runs `sample`; when it fails because the Console session expired, runs it once more right away: the next `bl`
+ * call renews the session from the OAuth session and succeeds. Any other failure (or a second failure) is thrown.
+ */
+export async function withConsoleRenewal<T>(sample: () => Promise<T>): Promise<T> {
+	try {
+		return await sample();
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		if (!isExpiredConsoleSession(message)) throw error;
+		return await sample();
+	}
+}
+
 /** A JSON object on its own line, as `bl` prints errors and warnings; null when the line is not one. */
 function jsonRecord(line: string): Record<string, unknown> | null {
 	if (!line.startsWith("{")) return null;

@@ -6,13 +6,15 @@
   "workspaces": [
     "pi-roam-monitor",
     "pi-roam-intelligent-ui",
-    "pi-roam-t3-thread"
+    "pi-roam-t3-thread",
+    "pi-roam-pstack"
   ],
   "chord": {
     "plugins": [
       "pi-roam-monitor",
       "pi-roam-intelligent-ui",
-      "pi-roam-t3-thread"
+      "pi-roam-t3-thread",
+      "pi-roam-pstack"
     ]
   },
   "scripts": {

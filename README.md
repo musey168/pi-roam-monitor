@@ -1,6 +1,6 @@
 # pi-roam-plugins
 
-musey 的 Pi Roam 插件合集：三个独立插件，安装一次、按需启用/停用。
+musey 的 Pi Roam 插件合集：四个独立插件，安装一次、按需启用/停用。
 
 ![Intelligent UI 交互卡片（左）与监控面板（右）](screenshots/intelligent-ui-demo.png)
 
@@ -13,6 +13,7 @@ musey 的 Pi Roam 插件合集：三个独立插件，安装一次、按需启�
 | [pi-roam-monitor](./pi-roam-monitor/) | `musey.monitor` | 监控 | 会话右侧面板的本机健康 + 阿里云百炼 Token Plan 用量 |
 | [pi-roam-intelligent-ui](./pi-roam-intelligent-ui/) | `xingkaixin.intelligent-ui` | Intelligent UI | 对话内可交互的图表、计算器、对比表、勾选清单 |
 | [pi-roam-t3-thread](./pi-roam-t3-thread/) | `xingkaixin.t3-thread` | T3 Thread | 侧栏「会话 / 项目」切换：跨项目会话收件箱 |
+| [pi-roam-pstack](./pi-roam-pstack/) | `musey.pstack` | pstack 路由 | 常驻提示段：非平凡编程任务先读并遵循 pstack 的 `poteto-mode` 技能（替代 Cursor Custom Mode） |
 
 ## 环境要求
 
@@ -59,6 +60,11 @@ npm install --ignore-scripts
 - 侧栏顶部切换 **会话 / 项目**：「会话」跨项目汇总进行中、稍后处理、已处理、已归档的会话；支持打盹/唤醒、标记完成、归档与恢复，以及会话关联的 GitHub PR 链接。
 - 启用后自动生效。详见 [插件 README](./pi-roam-t3-thread/README.md)。
 
+### pstack 路由（`musey.pstack`）
+
+- 给每个会话的提示词加一段 `pstack` 常驻指令：多文件/签名变更、设计取舍、原因不明的 bug、性能问题先读 `~/.config/pi/skills/pstack-pi/skills/poteto-mode/SKILL.md`；小事直接做；用户指令优先。
+- 依赖本机装有 pstack for Pi（`musey168/pstack-pi`，软链到 `~/.config/pi/skills/pstack-pi`）且 Global 的 Skills 设置打开「家目录技能」。启用后自动生效。详见 [插件 README](./pi-roam-pstack/README.md)。
+
 ## 仓库结构
 
 ```text
@@ -68,7 +74,8 @@ pi-roam-plugins/
 ├── README.md
 ├── pi-roam-monitor/        监控插件
 ├── pi-roam-intelligent-ui/ Intelligent UI 插件
-└── pi-roam-t3-thread/      T3 Thread 插件
+├── pi-roam-t3-thread/      T3 Thread 插件
+└── pi-roam-pstack/         pstack 路由插件
 ```
 
 ## 开发与测试
@@ -89,7 +96,7 @@ cd ../pi-roam-t3-thread && npm run check && npm test
 
 ## 来源
 
-- 监控插件：本仓库原创。
+- 监控插件、pstack 路由插件：本仓库原创。
 - Intelligent UI、T3 Thread：复用自 [xingkaixin/pi-roam-plugins](https://github.com/xingkaixin/pi-roam-plugins)（MIT，版权归原作者 xingkaixin）。本仓库不含原仓库的 Theme & Fonts（GitHub Light / GitHub Dark 配色）与 IME Fix。插件名保留 `xingkaixin.*`，请勿同时从两个仓库安装同名插件。
 
 ## License

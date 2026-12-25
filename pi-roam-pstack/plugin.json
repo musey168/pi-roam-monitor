@@ -1,0 +1,8 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "musey.pstack",
+  "title": "pstack 路由",
+  "version": "0.1.0",
+  "description": "给每个会话的提示词加一条常驻路由：非平凡的编程任务先读并遵循 pstack 的 poteto-mode 技能（替代 Cursor 的 Custom Mode）。",
+  "requires": ["pi.harness"]
+}

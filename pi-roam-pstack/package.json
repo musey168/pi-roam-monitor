@@ -1,0 +1,28 @@
+{
+  "name": "pi-roam-pstack",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "musey",
+  "description": "pstack 常驻路由指令的 Pi Roam 插件。",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/musey168/pi-roam-plugins.git",
+    "directory": "pi-roam-pstack"
+  },
+  "homepage": "https://github.com/musey168/pi-roam-plugins/tree/main/pi-roam-pstack",
+  "engines": {
+    "node": ">=26.15.1"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-roam": "^1.10.0"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-roam": "^1.10.0",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "check": "tsc --noEmit && pi-roam plugin check ."
+  }
+}

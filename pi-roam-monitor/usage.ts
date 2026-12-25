@@ -1,6 +1,6 @@
-// Aliyun Token Plan usage statistics: reading the console gateway's envelopes and shaping its series into the day and
-// hour buckets the pane draws. Pure functions over parsed JSON and epoch milliseconds, so tests run without Aliyun.
-import { TOOL_CODES, type TokenUsageDay, type ToolCode, type ToolUsageCount, type ToolUsageHour } from "./contract.ts";
+// Aliyun Token Plan usage statistics: reading the console gateway's envelopes and shaping its series into the daily
+// token buckets the pane draws. Pure functions over parsed JSON and epoch milliseconds, so tests run without Aliyun.
+import type { TokenUsageDay } from "./contract.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -60,13 +60,12 @@ export function readGatewayResult(json: unknown): GatewayResult {
 	return { ok: true, payload };
 }
 
-/** The totals `getModelStatistic` gives for a period: token kinds and every tool kind's calls. */
+/** The token totals `getModelStatistic` gives for a period. */
 export type ModelUsageTotals = {
 	readonly totalTokens: number;
 	readonly inputTokens: number;
 	readonly cachedTokens: number;
 	readonly outputTokens: number;
-	readonly toolCounts: Readonly<Record<ToolCode, number>>;
 };
 
 /** Reads `getModelStatistic`'s payload (`usages: [{ key, value }]`); absent keys read as 0. */
@@ -79,20 +78,18 @@ export function parseModelStatistic(payload: Record<string, unknown>): ModelUsag
 		if (typeof key === "string" && value !== null) byKey.set(key, value);
 	}
 	const value = (key: string): number => byKey.get(key) ?? 0;
-	const toolCounts = Object.fromEntries(TOOL_CODES.map((code) => [code, value(code)])) as Record<ToolCode, number>;
 	return {
 		totalTokens: value("total_tokens"),
 		inputTokens: value("input_tokens"),
 		cachedTokens: value("cached_tokens"),
 		outputTokens: value("output_tokens"),
-		toolCounts,
 	};
 }
 
 /** One point of a `getModelMonitorDataWithOss` series: `timestamp` is the bucket's end, `value` its sum. */
 export type UsagePoint = { readonly timestamp: number; readonly value: number };
 
-/** Reads `getModelMonitorDataWithOss`'s payload into series by `usage_type` (`total_tokens`, `web_search_count`…). */
+/** Reads `getModelMonitorDataWithOss`'s payload into series by `usage_type` (`total_tokens`, `output_tokens`…). */
 export function parseModelMonitor(payload: Record<string, unknown>): Record<string, readonly UsagePoint[]> {
 	const series: Record<string, UsagePoint[]> = {};
 	for (const item of Array.isArray(payload.originData) ? payload.originData : []) {
@@ -119,12 +116,6 @@ function pad2(value: number): string {
 export function localDayLabel(ms: number): string {
 	const date = new Date(ms);
 	return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
-}
-
-/** The local hour of a bucket's start: "15:00". */
-export function localHourLabel(ms: number): string {
-	const date = new Date(ms);
-	return `${pad2(date.getHours())}:00`;
 }
 
 function seriesValue(series: Readonly<Record<string, readonly UsagePoint[]>>, type: string): Map<number, number> {
@@ -160,28 +151,4 @@ export function buildTokenDays(
 			totalTokens,
 		};
 	});
-}
-
-/** Hourly tool-call buckets from the monitor series: each hour's total and the per-kind counts. */
-export function buildToolHours(
-	series: Readonly<Record<string, readonly UsagePoint[]>>,
-	stepMs: number,
-): { readonly hours: ToolUsageHour[]; readonly total: number } {
-	const byTool = new Map<string, Map<number, number>>(TOOL_CODES.map((code) => [code, seriesValue(series, code)]));
-	const timestampSet = new Set<number>();
-	for (const points of byTool.values()) {
-		for (const timestamp of points.keys()) timestampSet.add(timestamp);
-	}
-	const timestamps = [...timestampSet].sort((a, b) => a - b);
-	let total = 0;
-	const hours = timestamps.map((timestamp) => {
-		const counts: ToolUsageCount[] = TOOL_CODES.map((tool) => ({
-			tool,
-			count: byTool.get(tool)?.get(timestamp) ?? 0,
-		}));
-		const hourTotal = counts.reduce((sum, entry) => sum + entry.count, 0);
-		total += hourTotal;
-		return { hour: localHourLabel(timestamp - stepMs), total: hourTotal, counts };
-	});
-	return { hours, total };
 }

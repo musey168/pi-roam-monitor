@@ -389,12 +389,6 @@
 	overflow-wrap: anywhere;
 }
 
-.usageTotal {
-	font: var(--semantic-typography-ui-secondary);
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-}
-
 .usageChart {
 	display: flex;
 	flex-direction: column;
@@ -467,26 +461,6 @@
 
 .segOutput {
 	background: var(--semantic-color-text-positive);
-}
-
-.segTool0 {
-	background: var(--semantic-color-text-positive);
-}
-
-.segTool1 {
-	background: var(--semantic-color-text-negative);
-}
-
-.segTool2 {
-	background: var(--semantic-color-text-primary);
-}
-
-.segTool3 {
-	background: var(--semantic-color-text-information);
-}
-
-.segTool4 {
-	background: var(--semantic-color-text-warning);
 }
 
 /* A sidebar dragged wider: measurements and disks spread into two columns. */

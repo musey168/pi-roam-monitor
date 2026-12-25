@@ -2,7 +2,7 @@
 
 ### Added
 
-- 阿里云 Token Plan 用量统计块：近 7 天总 Token 数、缓存命中率（缓存/总输入 token）、每日堆叠柱图（缓存输入 / 未缓存输入 / 输出），以及最近 5 小时工具用量（总次数 + 按小时堆叠柱图，代码解释器、图搜图、文搜图、网页抓取、网页搜索）。数据取自控制台「用量详情」用的 console gateway 接口（`getModelStatistic`、`getModelMonitorDataWithOss`），复用 `bl` 的登录；会话过期时通过 `bl` 自动续期并重试，失败仍保留上次值并标「数据过期」（`usage.ts`、`server.ts`、`monitor-pane.tsx`）。
+- 阿里云 Token Plan 用量统计块：近 7 天总 Token 数、缓存命中率（缓存/总输入 token）、每日堆叠柱图（缓存输入 / 未缓存输入 / 输出）。数据取自控制台「用量详情」用的 console gateway 接口（`getModelStatistic`、`getModelMonitorDataWithOss`），复用 `bl` 的登录；会话过期时通过 `bl` 自动续期并重试，失败仍保留上次值并标「数据过期」（`usage.ts`、`server.ts`、`monitor-pane.tsx`）。
 
 ### Fixed
 

@@ -1,7 +1,7 @@
 // The console gateway's answers and the day/hour buckets the usage block draws, over real-shaped payloads.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildTokenDays, buildToolHours, parseModelMonitor, parseModelStatistic, readGatewayResult } from "../usage.ts";
+import { buildTokenDays, parseModelMonitor, parseModelStatistic, readGatewayResult } from "../usage.ts";
 
 const local = (y: number, m: number, d: number, h = 0): number => new Date(y, m - 1, d, h).getTime();
 
@@ -46,7 +46,7 @@ describe("readGatewayResult", () => {
 });
 
 describe("parseModelStatistic", () => {
-	it("reads token kinds and every tool kind from usages, missing keys as 0", () => {
+	it("reads the token kinds from usages, missing keys as 0", () => {
 		const totals = parseModelStatistic({
 			usages: [
 				{ key: "total_tokens", value: 4_684_772_160 },
@@ -54,26 +54,17 @@ describe("parseModelStatistic", () => {
 				{ key: "cached_tokens", value: 4_559_299_264 },
 				{ key: "output_tokens", value: "18586126" },
 				{ key: "web_search_count", value: 155 },
-				{ key: "web_extractor_count", value: 82 },
 			],
 		});
 		assert.equal(totals.totalTokens, 4_684_772_160);
 		assert.equal(totals.inputTokens, 4_666_186_034);
 		assert.equal(totals.cachedTokens, 4_559_299_264);
 		assert.equal(totals.outputTokens, 18_586_126);
-		assert.deepEqual(totals.toolCounts, {
-			code_interpreter_count: 0,
-			i2i_search_count: 0,
-			t2i_search_count: 0,
-			web_extractor_count: 82,
-			web_search_count: 155,
-		});
 	});
 
 	it("is all zeros for an empty payload", () => {
 		const totals = parseModelStatistic({});
-		assert.equal(totals.totalTokens, 0);
-		assert.equal(totals.toolCounts.web_search_count, 0);
+		assert.deepEqual(totals, { totalTokens: 0, inputTokens: 0, cachedTokens: 0, outputTokens: 0 });
 	});
 });
 
@@ -148,36 +139,5 @@ describe("buildTokenDays", () => {
 		assert.equal(days[0]?.uncachedTokens, 0);
 		assert.equal(days[0]?.totalTokens, 10);
 		assert.deepEqual(buildTokenDays({}, 86_400_000), []);
-	});
-});
-
-describe("buildToolHours", () => {
-	it("labels each hour by its bucket start and totals all tool kinds", () => {
-		const end13 = local(2026, 12, 25, 13); // sums 12:00..13:00
-		const end14 = local(2026, 12, 25, 14);
-		const { hours, total } = buildToolHours(
-			{
-				web_extractor_count: [
-					{ timestamp: end13, value: 1 },
-					{ timestamp: end14, value: 0 },
-				],
-				web_search_count: [
-					{ timestamp: end13, value: 0 },
-					{ timestamp: end14, value: 27 },
-				],
-			},
-			3_600_000,
-		);
-		assert.equal(hours.length, 2);
-		assert.equal(hours[0]?.hour, "12:00");
-		assert.equal(hours[0]?.total, 1);
-		assert.equal(hours[1]?.hour, "13:00");
-		assert.equal(hours[1]?.total, 27);
-		assert.equal(hours[1]?.counts.find((entry) => entry.tool === "web_search_count")?.count, 27);
-		assert.equal(total, 28);
-	});
-
-	it("is empty without tool series", () => {
-		assert.deepEqual(buildToolHours({}, 3_600_000), { hours: [], total: 0 });
 	});
 });

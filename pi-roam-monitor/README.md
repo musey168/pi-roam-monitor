@@ -27,7 +27,6 @@ Pi Roam 插件（插件名 `musey.monitor`）：把一台 Mac 的本机健康和
 与控制台「用量详情」相同的 console gateway 接口（`getModelStatistic`、`getModelMonitorDataWithOss`），复用 `bl auth login --oauth --config token-plan` 保存的登录（只读 `~/.bailian`）：
 - 近 7 天总 Token 数、缓存命中率（缓存 / 总输入 token）。
 - 最近 7 天每日用量堆叠柱图：缓存输入 / 未缓存输入 / 输出（悬停看当天明细）。
-- 最近 5 小时工具用量：周期内总次数与按小时堆叠柱图（代码解释器、图搜图、文搜图、网页抓取、网页搜索）。
 - 控制台会话过期时自动通过 `bl` 续期并立即重试一次。
 
 ### 整体状态与阈值

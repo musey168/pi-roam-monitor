@@ -45,6 +45,4 @@ export const EMPTY_USAGE: UsageStatsSnapshot = {
 	outputTokens: 0,
 	cacheHitPercent: null,
 	days: [],
-	toolHours: [],
-	toolTotal: 0,
 };

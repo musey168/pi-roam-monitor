@@ -82,31 +82,6 @@ function usageFixture(): UsageStatsSnapshot {
 				totalTokens: 2_291_159_848,
 			},
 		],
-		toolHours: [
-			{
-				hour: "14:00",
-				total: 27,
-				counts: [
-					{ tool: "code_interpreter_count", count: 0 },
-					{ tool: "i2i_search_count", count: 0 },
-					{ tool: "t2i_search_count", count: 0 },
-					{ tool: "web_extractor_count", count: 3 },
-					{ tool: "web_search_count", count: 24 },
-				],
-			},
-			{
-				hour: "15:00",
-				total: 1,
-				counts: [
-					{ tool: "code_interpreter_count", count: 0 },
-					{ tool: "i2i_search_count", count: 0 },
-					{ tool: "t2i_search_count", count: 0 },
-					{ tool: "web_extractor_count", count: 1 },
-					{ tool: "web_search_count", count: 0 },
-				],
-			},
-		],
-		toolTotal: 28,
 	};
 }
 
@@ -211,7 +186,7 @@ it("draws the health bar and both blocks from the two snapshots", async () => {
 	assert.ok(text.includes("2027年1月23日 00:00"));
 	assert.ok(text.includes("有"));
 
-	// Usage statistics: the 7-day totals, cache hits, daily bars and the hourly tool bars.
+	// Usage statistics: the 7-day totals, cache hits and daily bars.
 	assert.ok(text.includes("阿里云 Token Plan 用量"));
 	assert.ok(text.includes("4684.04M"));
 	assert.ok(text.includes("98%"));
@@ -220,9 +195,7 @@ it("draws the health bar and both blocks from the two snapshots", async () => {
 	const firstDay = document.querySelector('[data-usage-day="2026-12-22"]');
 	assert.ok(firstDay?.getAttribute("title")?.includes("12/22"));
 	assert.ok(firstDay?.getAttribute("title")?.includes("1021.98M"));
-	assert.ok(text.includes("28 次"));
-	assert.equal(document.querySelectorAll("[data-usage-hour]").length, 2);
-	assert.ok(document.querySelectorAll("[data-usage-tools] .legend span").length >= 5);
+	assert.equal(document.querySelector("[data-usage-tools]"), null);
 	assert.equal(document.querySelectorAll("[data-monitor-section]").length, 3);
 	assert.deepEqual(page.errors, []);
 });
@@ -241,7 +214,7 @@ it("follows live changes: a critical reading and a failed sample reach the top b
 		assert.ok(document.body.textContent?.includes("96.5%"));
 	});
 
-	usage.set({ ...usageFixture(), error: "阿里云控制台超时（15000 ms）", days: [], toolHours: [] });
+	usage.set({ ...usageFixture(), error: "阿里云控制台超时（15000 ms）", days: [] });
 	await waitFor(() => {
 		assert.ok(document.body.textContent?.includes("数据过期：阿里云控制台超时"));
 	});

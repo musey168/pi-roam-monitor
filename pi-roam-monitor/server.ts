@@ -26,7 +26,7 @@ import { messages } from "./messages.ts";
 import { parseTokenPlan } from "./parsers.ts";
 import { isExpiredConsoleSession, run, withConsoleRenewal } from "./proc.ts";
 import { EMPTY_LOCAL, EMPTY_TOKEN_PLAN, EMPTY_USAGE } from "./snapshots.ts";
-import { buildTokenDays, buildToolHours, parseModelMonitor, parseModelStatistic, readGatewayResult } from "./usage.ts";
+import { buildTokenDays, parseModelMonitor, parseModelStatistic, readGatewayResult } from "./usage.ts";
 
 /** How often each source is sampled while the monitor is held. */
 export const LOCAL_INTERVAL_MS = 10_000;
@@ -259,18 +259,14 @@ function addLocalDays(date: Date, days: number): Date {
 	return shifted;
 }
 
-/** Fetches the three usage-statistics answers with one console session and shapes them into the snapshot. */
+/** Fetches the two usage-statistics answers with one console session and shapes them into the snapshot. */
 async function fetchUsageStats(session: BlConsoleSession): Promise<UsageStatsSnapshot> {
 	const now = Date.now();
 	const today = startOfLocalDay(now);
 	const weekStart = addLocalDays(today, -6);
 	const weekEnd = addLocalDays(weekStart, 7);
-	const hourStart = new Date(now);
-	hourStart.setMinutes(0, 0, 0);
-	const toolStart = hourStart.getTime() - 4 * 3_600_000;
-	const toolEnd = hourStart.getTime() + 3_600_000;
 	const metricFilters = [{ aggMethod: "sum", metricName: "model_usage" }];
-	const [statJson, dailyJson, hourlyJson] = await Promise.all([
+	const [statJson, dailyJson] = await Promise.all([
 		consoleRpc(session, MODEL_STATISTIC_API, {
 			reqDTO: {
 				productMode: "TokenPlanPersonal",
@@ -289,19 +285,9 @@ async function fetchUsageStats(session: BlConsoleSession): Promise<UsageStatsSna
 				metricFilters,
 			},
 		}),
-		consoleRpc(session, MODEL_MONITOR_API, {
-			reqDTO: {
-				productMode: "TokenPlanPersonal",
-				startTime: toolStart,
-				endTime: toolEnd,
-				step: 3_600,
-				metricFilters,
-			},
-		}),
 	]);
 	const totals = parseModelStatistic(statJson);
 	const days = buildTokenDays(parseModelMonitor(dailyJson), 86_400);
-	const { hours, total: toolTotal } = buildToolHours(parseModelMonitor(hourlyJson), 3_600);
 	return {
 		updatedAt: Date.now(),
 		error: null,
@@ -311,8 +297,6 @@ async function fetchUsageStats(session: BlConsoleSession): Promise<UsageStatsSna
 		outputTokens: totals.outputTokens,
 		cacheHitPercent: totals.inputTokens > 0 ? (totals.cachedTokens / totals.inputTokens) * 100 : null,
 		days,
-		toolHours: hours,
-		toolTotal,
 	};
 }
 

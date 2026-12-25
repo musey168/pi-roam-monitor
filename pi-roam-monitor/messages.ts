@@ -60,13 +60,6 @@ const zh = {
 	uncachedLegend: "未缓存输入",
 	outputLegend: "输出",
 	usageEmpty: "暂无用量数据",
-	toolUsageTitle: "工具用量 · 近 5 小时",
-	toolTotal: (count: string) => `${count} 次`,
-	toolCodeInterpreter: "代码解释器",
-	toolImageSearch: "图搜图",
-	toolTextSearch: "文搜图",
-	toolWebExtractor: "网页抓取",
-	toolWebSearch: "网页搜索",
 };
 
 export const messages = monitorPlugin.messages({ "zh-Hans": zh, en: zh });

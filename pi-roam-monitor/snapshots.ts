@@ -1,5 +1,5 @@
 // The snapshots before a sampler has ever succeeded: placeholders the page shows as "正在采集…".
-import type { LocalSnapshot, TokenPlanSnapshot, UsageStatsSnapshot } from "./contract.ts";
+import type { DiskSnapshot, LocalSnapshot, TokenPlanSnapshot, UsageQuery, UsageStatsSnapshot } from "./contract.ts";
 
 /** No local sample yet. */
 export const EMPTY_LOCAL: LocalSnapshot = {
@@ -26,6 +26,17 @@ export const EMPTY_LOCAL: LocalSnapshot = {
 	memHistory: [],
 };
 
+/** No disk breakdown yet. */
+export const EMPTY_DISK: DiskSnapshot = {
+	updatedAt: 0,
+	error: null,
+	name: "",
+	totalBytes: 0,
+	usedBytes: 0,
+	freeBytes: 0,
+	categories: [],
+};
+
 /** No Token Plan reading yet. */
 export const EMPTY_TOKEN_PLAN: TokenPlanSnapshot = {
 	updatedAt: 0,
@@ -35,14 +46,34 @@ export const EMPTY_TOKEN_PLAN: TokenPlanSnapshot = {
 	hasQuotaData: null,
 };
 
+/** The query the usage statistics start with: the last 7 days by day, every model. */
+export const DEFAULT_USAGE_QUERY: UsageQuery = {
+	range: "7d",
+	customStart: "",
+	customEnd: "",
+	granularity: "day",
+	models: [],
+};
+
 /** No usage statistics yet. */
 export const EMPTY_USAGE: UsageStatsSnapshot = {
 	updatedAt: 0,
 	error: null,
+	query: DEFAULT_USAGE_QUERY,
 	totalTokens: 0,
 	inputTokens: 0,
 	cachedTokens: 0,
 	outputTokens: 0,
+	imageTokens: 0,
 	cacheHitPercent: null,
-	days: [],
+	callCount: 0,
+	callSuccessCount: 0,
+	callFailedCount: 0,
+	callSuccessPercent: null,
+	avgCallDurationMs: 0,
+	buckets: [],
+	models: [],
+	subscription: null,
+	toolHours: [],
+	toolTotal: 0,
 };

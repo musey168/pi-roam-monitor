@@ -1,6 +1,16 @@
-// Aliyun Token Plan usage statistics: reading the console gateway's envelopes and shaping its series into the daily
-// token buckets the pane draws. Pure functions over parsed JSON and epoch milliseconds, so tests run without Aliyun.
-import type { TokenUsageDay } from "./contract.ts";
+// Aliyun Token Plan usage statistics: reading the console gateway's envelopes and shaping its series into the
+// day/hour buckets the pane draws. Pure functions over parsed JSON, queries and epoch milliseconds, so tests run
+// without Aliyun.
+import {
+	type SubscriptionInfo,
+	TOOL_CODES,
+	type ToolCode,
+	type ToolUsageCount,
+	type ToolUsageHour,
+	type UsageBucket,
+	type UsageModel,
+	type UsageQuery,
+} from "./contract.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -60,15 +70,20 @@ export function readGatewayResult(json: unknown): GatewayResult {
 	return { ok: true, payload };
 }
 
-/** The token totals `getModelStatistic` gives for a period. */
+/** The totals `getModelStatistic` gives for a period: token kinds and call statistics. */
 export type ModelUsageTotals = {
 	readonly totalTokens: number;
 	readonly inputTokens: number;
 	readonly cachedTokens: number;
 	readonly outputTokens: number;
+	readonly imageTokens: number;
+	readonly callCount: number;
+	readonly callSuccessCount: number;
+	readonly callFailedCount: number;
+	readonly avgCallDurationMs: number;
 };
 
-/** Reads `getModelStatistic`'s payload (`usages: [{ key, value }]`); absent keys read as 0. */
+/** Reads `getModelStatistic`'s payload (`usages: [{ key, value }]` plus the requested call counts); absent is 0. */
 export function parseModelStatistic(payload: Record<string, unknown>): ModelUsageTotals {
 	const byKey = new Map<string, number>();
 	for (const entry of Array.isArray(payload.usages) ? payload.usages : []) {
@@ -83,6 +98,11 @@ export function parseModelStatistic(payload: Record<string, unknown>): ModelUsag
 		inputTokens: value("input_tokens"),
 		cachedTokens: value("cached_tokens"),
 		outputTokens: value("output_tokens"),
+		imageTokens: value("image_tokens"),
+		callCount: finiteNumber(payload.callCount) ?? 0,
+		callSuccessCount: finiteNumber(payload.callSuccessCount) ?? 0,
+		callFailedCount: finiteNumber(payload.callFailedCount) ?? 0,
+		avgCallDurationMs: finiteNumber(payload.avgCallDuration) ?? 0,
 	};
 }
 
@@ -108,14 +128,152 @@ export function parseModelMonitor(payload: Record<string, unknown>): Record<stri
 	return series;
 }
 
-function pad2(value: number): string {
-	return value < 10 ? `0${value}` : `${value}`;
+/** Reads the subscription answer: plan code, status, expiry, remaining days and auto-renew. */
+export function parseSubscription(payload: Record<string, unknown>): SubscriptionInfo | null {
+	const plan = typeof payload.specCode === "string" ? payload.specCode : "";
+	if (plan === "") return null;
+	return {
+		plan,
+		status: typeof payload.status === "string" ? payload.status : "",
+		expiresAt: finiteNumber(payload.endTime) ?? 0,
+		remainingDays: finiteNumber(payload.remainingDays) ?? 0,
+		autoRenew: payload.autoRenewFlag === true,
+	};
 }
 
-/** The local calendar day of a bucket's start: "2026-12-22". */
-export function localDayLabel(ms: number): string {
-	const date = new Date(ms);
-	return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+/** A model's display name: its i18n JSON (`{"zh-CN":…,"en-US":…}`), else the raw string, else its id. */
+function modelDisplayName(raw: unknown, fallback: string): string {
+	if (typeof raw === "string" && raw.trim() !== "") {
+		try {
+			const parsed: unknown = JSON.parse(raw);
+			if (isRecord(parsed)) {
+				for (const key of ["zh-CN", "zh", "en-US", "en"]) {
+					const name = parsed[key];
+					if (typeof name === "string" && name.trim() !== "") return name;
+				}
+			}
+		} catch {
+			return raw.trim();
+		}
+		return raw.trim();
+	}
+	return fallback;
+}
+
+/** Reads `listTokenPlanModels`'s payload (`list: [{ modelId, name }]`) into the model choices. */
+export function parseTokenPlanModels(payload: Record<string, unknown>): UsageModel[] {
+	const models: UsageModel[] = [];
+	const seen = new Set<string>();
+	for (const item of Array.isArray(payload.list) ? payload.list : []) {
+		if (!isRecord(item)) continue;
+		const id = typeof item.modelId === "string" ? item.modelId : "";
+		if (id === "" || seen.has(id)) continue;
+		seen.add(id);
+		models.push({ id, name: modelDisplayName(item.name, id) });
+	}
+	return models;
+}
+
+/** A "YYYY-MM-DD" local date at midnight, or null when the text is not a real calendar date. */
+export function parseLocalDate(text: string): Date | null {
+	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+	if (match === null) return null;
+	const year = Number(match[1]);
+	const month = Number(match[2]);
+	const day = Number(match[3]);
+	const date = new Date(year, month - 1, day);
+	if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+	date.setHours(0, 0, 0, 0);
+	return date;
+}
+
+function addLocalDays(date: Date, days: number): Date {
+	const shifted = new Date(date);
+	shifted.setDate(shifted.getDate() + days);
+	return shifted;
+}
+
+function localDateString(date: Date): string {
+	const pad = (value: number): string => (value < 10 ? `0${value}` : `${value}`);
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Cleans a query from the page: valid dates only, deduplicated model ids, no blanks. */
+export function normalizeUsageQuery(query: UsageQuery): UsageQuery {
+	const customStart = parseLocalDate(query.customStart) === null ? "" : query.customStart;
+	const customEnd = parseLocalDate(query.customEnd) === null ? "" : query.customEnd;
+	const models: string[] = [];
+	for (const model of query.models) {
+		const id = model.trim();
+		if (id !== "" && !models.includes(id) && models.length < 100) models.push(id);
+	}
+	return {
+		range: query.range,
+		customStart: query.range === "custom" ? customStart : query.customStart,
+		customEnd: query.range === "custom" ? customEnd : query.customEnd,
+		granularity: query.granularity,
+		models,
+	};
+}
+
+/** The local-day/default date strings for a custom range: the last 7 days up to today. */
+export function defaultCustomDates(now: number): { readonly customStart: string; readonly customEnd: string } {
+	const today = new Date(now);
+	today.setHours(0, 0, 0, 0);
+	return {
+		customStart: localDateString(addLocalDays(today, -6)),
+		customEnd: localDateString(today),
+	};
+}
+
+/** The local time window and bucket step a query asks the gateway for. */
+export function usageWindow(
+	query: UsageQuery,
+	now: number,
+): { readonly start: number; readonly end: number; readonly stepMs: number } {
+	const today = new Date(now);
+	today.setHours(0, 0, 0, 0);
+	let start: Date;
+	let end: Date;
+	switch (query.range) {
+		case "30d":
+			start = addLocalDays(today, -29);
+			end = addLocalDays(today, 1);
+			break;
+		case "month":
+			start = new Date(today.getFullYear(), today.getMonth(), 1);
+			end = addLocalDays(today, 1);
+			break;
+		case "custom": {
+			const from = parseLocalDate(query.customStart) ?? addLocalDays(today, -6);
+			const to = parseLocalDate(query.customEnd) ?? today;
+			const [first, last] = from.getTime() <= to.getTime() ? [from, to] : [to, from];
+			start = new Date(first);
+			start.setHours(0, 0, 0, 0);
+			end = addLocalDays(new Date(last), 1);
+			end.setHours(0, 0, 0, 0);
+			break;
+		}
+		default:
+			start = addLocalDays(today, -6);
+			end = addLocalDays(today, 1);
+	}
+	return {
+		start: start.getTime(),
+		end: end.getTime(),
+		stepMs: query.granularity === "hour" ? 3_600_000 : 86_400_000,
+	};
+}
+
+/** The last 5 local hours' window (the current hour included) for the tool-usage chart. */
+export function toolUsageWindow(now: number): {
+	readonly start: number;
+	readonly end: number;
+	readonly stepMs: number;
+} {
+	const hour = new Date(now);
+	hour.setMinutes(0, 0, 0);
+	return { start: hour.getTime() - 4 * 3_600_000, end: hour.getTime() + 3_600_000, stepMs: 3_600_000 };
 }
 
 function seriesValue(series: Readonly<Record<string, readonly UsagePoint[]>>, type: string): Map<number, number> {
@@ -123,14 +281,13 @@ function seriesValue(series: Readonly<Record<string, readonly UsagePoint[]>>, ty
 }
 
 /**
- * Daily token buckets from the monitor series. A point's `timestamp` is the end of its bucket (the API sums the
- * day before it), so the day label is the local date one step before `timestamp`. Uncached input is input minus the
- * cached part, clamped at 0.
+ * Token buckets from the monitor series. A point's `timestamp` is the end of its bucket (the API sums the window
+ * ending there), so the bucket starts one step earlier. Uncached input is input minus the cached part, clamped at 0.
  */
-export function buildTokenDays(
+export function buildTokenBuckets(
 	series: Readonly<Record<string, readonly UsagePoint[]>>,
 	stepMs: number,
-): TokenUsageDay[] {
+): UsageBucket[] {
 	const totalSeries = seriesValue(series, "total_tokens");
 	const inputSeries = seriesValue(series, "input_tokens");
 	const cachedSeries = seriesValue(series, "cached_tokens");
@@ -144,11 +301,37 @@ export function buildTokenDays(
 		const outputTokens = outputSeries.get(timestamp) ?? 0;
 		const totalTokens = totalSeries.get(timestamp) ?? inputTokens + outputTokens;
 		return {
-			date: localDayLabel(timestamp - stepMs),
+			at: timestamp - stepMs,
 			cachedTokens,
 			uncachedTokens: Math.max(0, inputTokens - cachedTokens),
 			outputTokens,
 			totalTokens,
 		};
 	});
+}
+
+/** Hourly tool-call buckets from the monitor series: each hour's total and the per-kind counts. */
+export function buildToolHours(
+	series: Readonly<Record<string, readonly UsagePoint[]>>,
+	stepMs: number,
+): { readonly hours: ToolUsageHour[]; readonly total: number } {
+	const byTool = new Map<ToolCode, Map<number, number>>(TOOL_CODES.map((code) => [code, seriesValue(series, code)]));
+	const timestampSet = new Set<number>();
+	for (const points of byTool.values()) {
+		for (const timestamp of points.keys()) timestampSet.add(timestamp);
+	}
+	const timestamps = [...timestampSet].sort((a, b) => a - b);
+	let total = 0;
+	const hours = timestamps.map((timestamp) => {
+		const counts: ToolUsageCount[] = TOOL_CODES.map((tool) => ({
+			tool,
+			count: byTool.get(tool)?.get(timestamp) ?? 0,
+		}));
+		const hourTotal = counts.reduce((sum, entry) => sum + entry.count, 0);
+		total += hourTotal;
+		const date = new Date(timestamp - stepMs);
+		const pad = (value: number): string => (value < 10 ? `0${value}` : `${value}`);
+		return { hour: `${pad(date.getHours())}:00`, total: hourTotal, counts };
+	});
+	return { hours, total };
 }

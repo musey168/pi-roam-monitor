@@ -77,6 +77,32 @@ export function formatDayLabel(date: string): string {
 	return `${Number(parts[1])}/${Number(parts[2])}`;
 }
 
+/** A disk size in decimal gigabytes with two decimals, as macOS's Storage pane shows it: "181.98 GB". */
+export function formatDecimalGB(bytes: number): string {
+	if (!Number.isFinite(bytes) || bytes <= 0) return "0.00 GB";
+	return `${(bytes / 1_000_000_000).toFixed(2)} GB`;
+}
+
+/** An average duration: "4.38 秒", "438 ms", or "—" when there is no reading. */
+export function formatLatency(ms: number): string {
+	if (!Number.isFinite(ms) || ms <= 0) return "—";
+	if (ms >= 1000) return `${(ms / 1000).toFixed(2)} 秒`;
+	return `${Math.round(ms)} ms`;
+}
+
+/** A chart bucket's local label: "12/22" for a day, "15:00" for an hour. */
+export function formatBucketLabel(at: number, granularity: "day" | "hour"): string {
+	const date = new Date(at);
+	if (granularity === "hour") return `${pad(date.getHours())}:00`;
+	return `${date.getMonth() + 1}/${date.getDate()}`;
+}
+
+/** A local date and hour: "12/25 15:00". */
+export function formatShortDateTime(ms: number): string {
+	const date = new Date(ms);
+	return `${date.getMonth() + 1}/${date.getDate()} ${pad(date.getHours())}:00`;
+}
+
 /** A wattage from milliwatts: "1280 mW". */
 export function formatMilliwatts(mw: number): string {
 	return `${Math.round(mw)} mW`;

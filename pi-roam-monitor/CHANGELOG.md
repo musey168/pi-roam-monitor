@@ -2,7 +2,15 @@
 
 ### Added
 
-- 阿里云 Token Plan 用量统计块：近 7 天总 Token 数、缓存命中率（缓存/总输入 token）、每日堆叠柱图（缓存输入 / 未缓存输入 / 输出）。数据取自控制台「用量详情」用的 console gateway 接口（`getModelStatistic`、`getModelMonitorDataWithOss`），复用 `bl` 的登录；会话过期时通过 `bl` 自动续期并重试，失败仍保留上次值并标「数据过期」（`usage.ts`、`server.ts`、`monitor-pane.tsx`）。
+- 阿里云 Token Plan 配额与用量合并为一块，标题栏增加刷新按钮（立即重采配额与用量）。
+- 用量统计支持时间范围（近 7 天 / 近 30 天 / 本月 / 自定义日期）、粒度（按天 / 按小时）、图表（柱状图堆叠/分组、折线图）、模型筛选（全部或指定模型）；显示总 Token、缓存命中率、输入/输出/缓存输入/未缓存输入/图片 Token 拆分、调用次数/成功率/失败次数/平均耗时，以及订阅信息（套餐档位、到期时间、剩余天数、自动续费）。
+- 恢复工具用量（近 5 小时总次数 + 按小时堆叠柱图）。
+- 本机磁盘改为 macOS「储存空间」样式：启动磁盘的已使用/总容量、分段条（文稿 / 应用程序 / 开发者 / 废纸篓 / 系统数据 / macOS / 可用空间）与图例；磁盘细节解析在 `disk-breakdown.ts`，每 15 分钟采样并缓存。
+- 数据取自控制台「用量详情」用的 console gateway 接口（`getModelStatistic`、`getModelMonitorDataWithOss`、`subscription`、`listTokenPlanModels`），复用 `bl` 的登录；会话过期时通过 `bl` 自动续期并重试，失败仍保留上次值并标「数据过期」（`usage.ts`、`server.ts`、`monitor-pane.tsx`）。
+
+### Removed
+
+- 本机块去掉内网 IP、交换分区、网络行，以及最近 1 小时 CPU/内存趋势图；Token Plan 去掉「配额数据」行。
 
 ### Fixed
 

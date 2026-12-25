@@ -2,14 +2,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+	formatBucketLabel,
 	formatBytes,
 	formatClock,
 	formatDayLabel,
+	formatDecimalGB,
 	formatDuration,
+	formatLatency,
 	formatMilliwatts,
 	formatPercent,
 	formatRate,
 	formatReset,
+	formatShortDateTime,
 	formatTokens,
 	formatWholePercent,
 } from "../format.ts";
@@ -70,5 +74,17 @@ describe("numbers", () => {
 		assert.equal(formatWholePercent(Number.NaN), "—");
 		assert.equal(formatDayLabel("2026-12-22"), "12/22");
 		assert.equal(formatDayLabel("weird"), "weird");
+	});
+
+	it("formats disk sizes in decimal gigabytes, latency and bucket labels", () => {
+		assert.equal(formatDecimalGB(245_107_195_904), "245.11 GB");
+		assert.equal(formatDecimalGB(0), "0.00 GB");
+		assert.equal(formatLatency(4380), "4.38 秒");
+		assert.equal(formatLatency(438), "438 ms");
+		assert.equal(formatLatency(0), "—");
+		const noon = new Date(2026, 11, 25, 15, 20).getTime();
+		assert.equal(formatBucketLabel(noon, "day"), "12/25");
+		assert.equal(formatBucketLabel(noon, "hour"), "15:00");
+		assert.equal(formatShortDateTime(noon), "12/25 15:00");
 	});
 });

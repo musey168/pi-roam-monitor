@@ -90,7 +90,7 @@ pi-roam-plugins/
 ```sh
 export PATH=$HOME/.nvm/versions/node/v26.15.1/bin:$PATH
 npm install --ignore-scripts
-npm test                       # 三个插件的测试
+npm test                       # 各插件的测试
 
 cd pi-roam-monitor && npm run format && npm run check && npm test && npm run test:page
 cd ../pi-roam-intelligent-ui && npm run check && npm test
